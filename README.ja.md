@@ -10,6 +10,9 @@
 - **UEFI / SystemReady / 仮想マシン（EDK2 / QEMU AAVMF / U-Boot EFI）**: `/EFI/BOOT/BOOTAA64.EFI`（`systemd-boot`）経由
 - **U-Boot SBC（Rockchip / Allwinner / Amlogic / NXP i.MX 等）**: `/extlinux/extlinux.conf` ＋ `/dtbs/<vendor>/*.dtb` 経由
 
+![Raspberry Pi 3 Model B Rev 1.2 上で動作する KoraOS korad Webデスクトップ（RAM 125 MB）](docs/images/korad_web_desktop.jpg)
+*実機 Raspberry Pi 3 Model B Rev 1.2 でのライブ画面（Linux 6.18.67-kora・RAM 125 / 945 MB・`ttyd` ターミナルでの `hi.c` コンパイル・`libgpiod` GPIO ダッシュボード）。*
+
 必要最小限のソフトウェアのみを収録しています：
 
 | コンポーネント | 構成・役割 |
@@ -170,6 +173,10 @@ Wi-Fi越しの安定接続にはクライアント側でkeep-aliveを付与し�
 ```bash
 ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=3 root@kora.local
 ```
+
+| ファイルマネージャ (`korad`) | GPIOライブダッシュボード (`libgpiod`) |
+|---|---|
+| ![KoraOS ファイルマネージャ](docs/images/korad_files_manager.jpg) | ![KoraOS 40ピン GPIOライブダッシュボード](docs/images/korad_gpio_dashboard.jpg) |
 
 ![Raspberry Pi 3BでのKoraOS SSHログイン画面](SSH_login_success.png)
 

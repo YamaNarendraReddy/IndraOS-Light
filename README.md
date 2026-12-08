@@ -11,6 +11,9 @@ A from-scratch, reproducible build of a **lean, headless 64-bit OS** for
 - **UEFI / SystemReady / VMs** (EDK2, QEMU AAVMF, U-Boot EFI) via `/EFI/BOOT/BOOTAA64.EFI` (`systemd-boot`)
 - **U-Boot SBCs** (Rockchip, Allwinner, Amlogic, NXP i.MX, etc.) via `/extlinux/extlinux.conf` + `/dtbs/<vendor>/*.dtb`
 
+![KoraOS korad Web Desktop running live on Raspberry Pi 3 Model B Rev 1.2 (125 MB RAM)](docs/images/korad_web_desktop.jpg)
+*Live `korad` Web Desktop on a Raspberry Pi 3 Model B Rev 1.2 (Linux 6.18.67-kora, 125 / 945 MB RAM, `ttyd` terminal compiling `hi.c`, and `libgpiod` GPIO dashboard).*
+
 Only essential software ships in the image:
 
 | Component        | What / why |
@@ -195,6 +198,10 @@ For reliability over Wi-Fi, add keep-alives on the client (on Android **Termux**
 ```bash
 ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=3 root@kora.local
 ```
+
+| Files Manager (`korad`) | GPIO Live Dashboard (`libgpiod`) |
+|---|---|
+| ![KoraOS Files Manager](docs/images/korad_files_manager.jpg) | ![KoraOS 40-pin GPIO Live Dashboard](docs/images/korad_gpio_dashboard.jpg) |
 
 ![KoraOS SSH login on Raspberry Pi 3B](SSH_login_success.png)
 
