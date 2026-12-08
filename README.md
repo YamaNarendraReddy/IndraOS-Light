@@ -1,5 +1,7 @@
 # KoraOS — Minimal Headless aarch64 Linux for ARM64 Boards
 
+English | [日本語](README.ja.md)
+
 **License:** `GPL-2.0-only` (matching the Linux kernel — see [LICENSE](LICENSE))  
 **Website:** [yamanarendrareddy.github.io/KoraOS](https://yamanarendrareddy.github.io/KoraOS)
 
