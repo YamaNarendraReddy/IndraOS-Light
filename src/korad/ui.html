@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
+<!-- Copyright (C) 2026 Yama Narendra Reddy -->
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KoraOS Desktop</title>
+<style>
+:root{
+  --bg:#0b0f17;
+  --glass:rgba(24,30,42,.58);
+  --glass-strong:rgba(22,27,38,.78);
+  --glass-card:rgba(255,255,255,.06);
+  --glass-hover:rgba(255,255,255,.11);
+  --glass-side:rgba(16,21,30,.52);
+  --border:rgba(255,255,255,.14);
+  --specular:inset 0 1px 0 rgba(255,255,255,.22);
+  --fg:#f1f5f9;--muted:#9fb0c7;
+  --accent:#3584e4;--accent-soft:rgba(53,132,228,.26);
+  --ok:#2ec27e;--warn:#f6d32d;--danger:#e01b24;
+  --shadow:0 22px 60px rgba(0,0,0,.55),0 2px 10px rgba(0,0,0,.35);
+  --win-radius:16px;
+}
+[data-theme="light"]{
+  --bg:#dde6f2;
+  --glass:rgba(250,252,255,.68);
+  --glass-strong:rgba(252,253,255,.86);
+  --glass-card:rgba(255,255,255,.58);
+  --glass-hover:rgba(255,255,255,.85);
+  --glass-side:rgba(236,242,250,.66);
+  --border:rgba(15,23,42,.12);
+  --specular:inset 0 1px 0 rgba(255,255,255,.92);
+  --fg:#1e293b;--muted:#5b6b82;
+  --accent:#1c71d8;--accent-soft:rgba(28,113,216,.16);
+  --ok:#1b8f5a;--warn:#b87d00;--danger:#c01c28;
+  --shadow:0 20px 50px rgba(15,23,42,.16),0 2px 8px rgba(15,23,42,.08);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:Cantarell,"Inter",system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,sans-serif;
+  background:
+    radial-gradient(ellipse 65% 55% at 15% 18%,rgba(53,132,228,.36),transparent 62%),
+    radial-gradient(ellipse 55% 50% at 85% 22%,rgba(46,194,126,.24),transparent 58%),
+    radial-gradient(ellipse 60% 60% at 62% 88%,rgba(145,65,172,.28),transparent 60%),
+    radial-gradient(ellipse 45% 45% at 22% 85%,rgba(28,113,216,.24),transparent 60%),
+    var(--bg);
+  color:var(--fg);height:100vh;overflow:hidden;display:flex;flex-direction:column;
+  user-select:none;font-size:13px;
+}
+button,input,select,textarea{font:inherit;color:inherit}
+svg.ico{width:16px;height:16px;flex-shrink:0;display:block}
+.btn{
+  background:var(--glass-card);border:1px solid var(--border);border-radius:10px;
+  padding:5px 11px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;
+  box-shadow:var(--specular);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  transition:background .15s,border-color .15s,transform .08s;
+}
+.btn:hover{background:var(--glass-hover);border-color:rgba(255,255,255,.28)}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--accent);color:#fff;border-color:transparent;font-weight:600}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.danger{background:var(--danger);color:#fff;border-color:transparent;font-weight:600}
+.btn.ok{background:var(--ok);color:#fff;border-color:transparent;font-weight:600}
+.btn.sm{padding:3px 9px;font-size:12px;border-radius:8px}
+.btn.icon{padding:5px 7px}
+.pill{
+  background:var(--glass-card);border:1px solid var(--border);border-radius:999px;
+  padding:3px 10px;font-size:12px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
+  box-shadow:var(--specular);
+}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex-shrink:0}
+.dot.up{background:var(--ok);box-shadow:0 0 8px rgba(46,194,126,.65)}
+.dot.warn{background:var(--warn)}
+.dot.err{background:var(--danger)}
+
+/* GNOME Shell Top Panel */
+#topbar{
+  height:36px;background:var(--glass-strong);border-bottom:1px solid var(--border);
+  backdrop-filter:blur(24px) saturate(185%);-webkit-backdrop-filter:blur(24px) saturate(185%);
+  display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 12px;gap:8px;z-index:80;
+}
+.tb-left,.tb-center,.tb-right{display:flex;align-items:center;gap:6px;min-width:0}
+.tb-center{justify-content:center}
+.tb-right{justify-content:flex-end;overflow-x:auto}
+.shell-btn{
+  background:transparent;border:1px solid transparent;border-radius:999px;
+  padding:3px 10px;font-size:12px;font-weight:600;cursor:pointer;
+  display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:background .15s;
+}
+.shell-btn:hover,.shell-btn.active{background:var(--glass-hover);border-color:var(--border)}
+
+/* Quick Settings Liquid Glass Popover */
+#qs-pop{
+  position:fixed;top:44px;right:12px;width:300px;z-index:160;
+  background:var(--glass-strong);border:1px solid var(--border);border-radius:18px;
+  box-shadow:var(--shadow),var(--specular);
+  backdrop-filter:blur(28px) saturate(195%);-webkit-backdrop-filter:blur(28px) saturate(195%);
+  padding:14px;display:none;flex-direction:column;gap:10px;
+}
+#qs-pop.show{display:flex}
+.qs-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.qs-tile{
+  background:var(--glass-card);border:1px solid var(--border);border-radius:12px;
+  padding:9px 10px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:3px;
+  box-shadow:var(--specular);
+}
+.qs-tile:hover{background:var(--glass-hover)}
+.qs-tile.on{background:var(--accent-soft);border-color:var(--accent)}
+
+/* Stage & Desktop Icons */
+#desktop{flex:1;position:relative;overflow:hidden}
+#icons{
+  position:absolute;top:16px;left:16px;display:flex;flex-direction:column;gap:8px;z-index:1;
+}
+.dicon{
+  width:82px;padding:9px 6px;border-radius:14px;text-align:center;cursor:pointer;
+  background:transparent;border:1px solid transparent;color:var(--fg);font-size:11px;font-weight:500;
+  display:flex;flex-direction:column;align-items:center;gap:5px;transition:background .15s,border-color .15s;
+}
+.dicon:hover{
+  background:var(--glass);border-color:var(--border);
+  backdrop-filter:blur(14px);box-shadow:var(--specular);
+}
+.dicon-badge{
+  width:40px;height:40px;border-radius:12px;background:var(--glass);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;box-shadow:var(--specular);
+}
+
+/* Liquid Glass Adwaita Windows */
+.win{
+  position:absolute;background:var(--glass);border:1px solid var(--border);
+  border-radius:var(--win-radius);box-shadow:var(--shadow),var(--specular);
+  backdrop-filter:blur(26px) saturate(185%);-webkit-backdrop-filter:blur(26px) saturate(185%);
+  display:flex;flex-direction:column;min-width:320px;min-height:240px;overflow:hidden;
+}
+.win.hidden{display:none}
+.win.max{top:8px!important;left:8px!important;width:calc(100% - 16px)!important;height:calc(100% - 16px)!important}
+.wtitle{
+  height:44px;background:var(--glass-card);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;padding:0 12px;gap:8px;
+  cursor:move;font-weight:700;font-size:13px;flex-shrink:0;
+}
+.wtitle-left{display:flex;align-items:center;gap:8px;min-width:0}
+.wctrls{display:flex;gap:7px;align-items:center}
+.wctrls button{
+  width:24px;height:24px;border-radius:50%;border:1px solid var(--border);
+  background:var(--glass-card);cursor:pointer;line-height:1;font-size:12px;
+  display:inline-flex;align-items:center;justify-content:center;transition:background .15s;
+}
+.wctrls button:hover{background:var(--glass-hover)}
+.wctrls button.wclose:hover{background:var(--danger);color:#fff;border-color:transparent}
+.wbody{flex:1;overflow:auto;padding:14px;user-select:text}
+.wbody.flush{padding:0;overflow:hidden}
+
+/* GNOME Floating Dash Dock */
+#dock-wrap{
+  height:62px;display:flex;align-items:center;justify-content:center;padding:0 12px 8px;z-index:80;pointer-events:none;
+}
+#dock{
+  pointer-events:auto;
+  height:52px;background:var(--glass-strong);border:1px solid var(--border);border-radius:20px;
+  box-shadow:var(--shadow),var(--specular);
+  backdrop-filter:blur(26px) saturate(190%);-webkit-backdrop-filter:blur(26px) saturate(190%);
+  display:flex;align-items:center;gap:6px;padding:0 10px;overflow-x:auto;max-width:100%;
+}
+.dockbtn{
+  position:relative;height:38px;padding:0 12px;border-radius:12px;background:transparent;
+  border:1px solid transparent;cursor:pointer;white-space:nowrap;
+  display:inline-flex;align-items:center;gap:7px;font-weight:500;transition:background .15s,transform .12s;
+}
+.dockbtn:hover{background:var(--glass-hover);border-color:var(--border);transform:translateY(-2px)}
+.dockbtn.active{background:var(--accent-soft);border-color:rgba(53,132,228,.45)}
+.dockbtn.open::after{
+  content:"";position:absolute;bottom:2px;left:50%;transform:translateX(-50%);
+  width:5px;height:5px;border-radius:50%;background:var(--accent);
+}
+.dock-sep{width:1px;height:24px;background:var(--border);margin:0 2px;flex-shrink:0}
+
+/* Cards & Tables */
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.card{
+  background:var(--glass-card);border:1px solid var(--border);border-radius:14px;padding:12px;
+  box-shadow:var(--specular);
+}
+.card h4{font-size:11px;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:.06em}
+.meter{height:8px;background:rgba(128,140,160,.2);border-radius:99px;overflow:hidden;margin:6px 0 10px}
+.meter > div{height:100%;background:var(--accent);border-radius:99px;transition:width .35s}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--border)}
+th{color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+input[type=text],input[type=password],textarea{
+  background:rgba(10,14,22,.32);border:1px solid var(--border);border-radius:10px;padding:6px 10px;outline:none;
+}
+[data-theme="light"] input[type=text],[data-theme="light"] input[type=password],[data-theme="light"] textarea{
+  background:rgba(255,255,255,.75);
+}
+input:focus,textarea:focus{border-color:var(--accent)}
+
+/* GNOME Files (Nautilus) */
+.nautilus{display:flex;height:100%;min-height:0}
+.naut-side{
+  width:176px;flex-shrink:0;background:var(--glass-side);border-right:1px solid var(--border);
+  padding:10px 8px;display:flex;flex-direction:column;gap:4px;overflow:auto;
+}
+.naut-side-lbl{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;padding:6px 10px 4px}
+.naut-place{
+  display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:10px;border:1px solid transparent;
+  background:transparent;cursor:pointer;text-align:left;font-size:12.5px;width:100%;
+}
+.naut-place:hover{background:var(--glass-hover)}
+.naut-place.active{background:var(--accent-soft);border-color:rgba(53,132,228,.4);font-weight:600}
+.naut-main{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
+.naut-bar{
+  padding:8px 10px;border-bottom:1px solid var(--border);background:var(--glass-card);
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+}
+.naut-crumbs{
+  flex:1;min-width:160px;display:flex;align-items:center;gap:3px;flex-wrap:nowrap;overflow-x:auto;
+  background:rgba(10,14,22,.22);border:1px solid var(--border);border-radius:10px;padding:3px 6px;min-height:32px;
+}
+[data-theme="light"] .naut-crumbs{background:rgba(255,255,255,.65)}
+.crumb{
+  padding:3px 7px;border-radius:7px;background:transparent;border:0;cursor:pointer;
+  font-size:12px;white-space:nowrap;
+}
+.crumb:hover{background:var(--glass-hover)}
+.crumb.cur{font-weight:700;background:var(--accent-soft)}
+.crumb-sep{color:var(--muted);font-size:11px}
+.naut-body{flex:1;overflow:auto;padding:12px}
+.naut-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:10px}
+.naut-tile{
+  background:var(--glass-card);border:1px solid var(--border);border-radius:14px;
+  padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;
+  cursor:pointer;transition:background .15s,border-color .15s,transform .1s;box-shadow:var(--specular);
+}
+.naut-tile:hover{background:var(--glass-hover);border-color:var(--accent);transform:translateY(-1px)}
+.naut-name{font-size:12px;word-break:break-word;line-height:1.25;max-width:100%}
+.naut-meta{font-size:10.5px;color:var(--muted)}
+.naut-actions{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;margin-top:2px}
+.naut-foot{
+  height:28px;border-top:1px solid var(--border);background:var(--glass-card);
+  padding:0 12px;display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--muted);
+}
+
+/* GPIO Dashboard */
+.hdr40{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:11.5px;margin-top:8px}
+.pin{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;
+  padding:5px 8px;border-radius:10px;border:1px solid var(--border);background:var(--glass-card);
+}
+.pin.pwr3{border-left:4px solid #f59e0b}
+.pin.pwr5{border-left:4px solid #ef4444}
+.pin.gnd{border-left:4px solid #64748b}
+.pin.gpio{border-left:4px solid var(--ok)}
+.pin.held{border-color:var(--accent);background:var(--accent-soft)}
+.badge{
+  display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;
+  font-size:10.5px;font-weight:600;border:1px solid var(--border);background:var(--glass-card);
+}
+.badge.hi{background:rgba(46,194,126,.22);border-color:var(--ok);color:var(--ok)}
+.badge.lo{background:rgba(53,132,228,.18);border-color:var(--accent);color:var(--accent)}
+.badge.used{color:var(--warn)}
+.badge.sys{color:var(--muted)}
+
+/* GNOME Activities Overview, Lock Screen & Modal */
+#overview,#lockscreen,#modal{
+  position:fixed;inset:0;background:rgba(6,10,18,.68);
+  backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);
+  display:none;align-items:center;justify-content:center;z-index:220;
+}
+#overview.show,#lockscreen.show,#modal.show{display:flex}
+.panel-box{
+  width:min(92vw,400px);background:var(--glass-strong);border:1px solid var(--border);
+  border-radius:20px;padding:24px;box-shadow:var(--shadow),var(--specular);
+  display:flex;flex-direction:column;gap:12px;
+}
+.ov-grid{
+  display:grid;grid-template-columns:repeat(3,minmax(110px,140px));gap:14px;padding:18px;
+}
+.ov-app{
+  background:var(--glass);border:1px solid var(--border);border-radius:18px;padding:18px 12px;
+  display:flex;flex-direction:column;align-items:center;gap:9px;cursor:pointer;
+  box-shadow:var(--shadow),var(--specular);transition:transform .14s,background .14s;
+}
+.ov-app:hover{background:var(--glass-hover);transform:translateY(-3px)}
+
+@media (max-width:760px){
+  #icons{display:none}
+  .tb-center{display:none}
+  .naut-side{display:none}
+  .hdr40{grid-template-columns:1fr}
+  .win{top:6px!important;left:6px!important;width:calc(100% - 12px)!important;height:calc(100% - 12px)!important}
+}
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <div class="tb-left">
+    <button class="shell-btn" onclick="toggleOverview()" id="actBtn">Activities</button>
+    <span class="pill"><span class="dot up"></span><strong>KoraOS</strong> <span id="tb-host" style="color:var(--muted)">kora</span></span>
+  </div>
+  <div class="tb-center">
+    <span class="shell-btn" id="tb-clock">--:--</span>
+    <span class="pill" id="tb-net"><span class="dot"></span>Net</span>
+    <span class="pill" id="tb-usb" style="display:none"><span class="dot up"></span>usb0</span>
+  </div>
+  <div class="tb-right">
+    <span class="pill" id="tb-cpu">CPU --%</span>
+    <span class="pill" id="tb-ram">RAM --</span>
+    <span class="pill" id="tb-temp">--°C</span>
+    <span class="pill" id="tb-pwr"><span class="dot up"></span>Power OK</span>
+    <button class="shell-btn" onclick="toggleQuickSettings()" id="qs-btn">System ▾</button>
+  </div>
+</div>
+
+<div id="qs-pop">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <strong style="font-size:13px">Quick Settings</strong>
+    <span id="qs-board" style="font-size:11px;color:var(--muted)">aarch64</span>
+  </div>
+  <div class="qs-grid">
+    <button class="qs-tile" onclick="toggleTheme()" id="qs-theme">
+      <strong id="themeBtn">Dark Theme</strong>
+      <span style="font-size:11px;color:var(--muted)">Switch Light/Dark</span>
+    </button>
+    <button class="qs-tile" onclick="openWin('net');toggleQuickSettings()">
+      <strong>Connectivity</strong>
+      <span id="qs-net-txt" style="font-size:11px;color:var(--muted)">Checking...</span>
+    </button>
+    <button class="qs-tile" onclick="setLed('heartbeat')">
+      <strong>ACT Heartbeat</strong>
+      <span style="font-size:11px;color:var(--muted)">Pulse status LED</span>
+    </button>
+    <button class="qs-tile" onclick="setLed('solid')">
+      <strong>ACT Solid ON</strong>
+      <span style="font-size:11px;color:var(--muted)">Ready indicator</span>
+    </button>
+  </div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;border-top:1px solid var(--border);padding-top:10px">
+    <button class="btn sm" onclick="lockNow()" id="lockBtn" style="display:none">Lock</button>
+    <button class="btn sm danger" onclick="openWin('power');toggleQuickSettings()">Power</button>
+  </div>
+</div>
+
+<div id="desktop">
+  <div id="icons">
+    <button class="dicon" onclick="openWin('sys')"><span class="dicon-badge" id="ico-sys"></span>System</button>
+    <button class="dicon" onclick="openWin('term')"><span class="dicon-badge" id="ico-term"></span>Terminal</button>
+    <button class="dicon" onclick="openWin('files')"><span class="dicon-badge" id="ico-files"></span>Files</button>
+    <button class="dicon" onclick="openWin('net')"><span class="dicon-badge" id="ico-net"></span>Network</button>
+    <button class="dicon" onclick="openWin('gpio')"><span class="dicon-badge" id="ico-gpio"></span>GPIO</button>
+    <button class="dicon" onclick="openWin('audio')"><span class="dicon-badge" id="ico-audio"></span>Audio</button>
+  </div>
+
+  <!-- System & Telemetry -->
+  <div class="win" id="win-sys" style="top:18px;left:120px;width:570px;height:445px">
+    <div class="wtitle"><div class="wtitle-left"><span>System &amp; Live Telemetry</span></div><div class="wctrls"><button onclick="minWin('sys')">_</button><button onclick="maxWin('sys')">&#9633;</button><button class="wclose" onclick="closeWin('sys')">&times;</button></div></div>
+    <div class="wbody">
+      <div class="grid2">
+        <div class="card">
+          <h4>CPU &amp; Memory</h4>
+          <div>CPU: <strong id="s-cpu">--%</strong></div>
+          <div class="meter"><div id="m-cpu" style="width:0%"></div></div>
+          <div>RAM: <strong id="s-ram">-- / -- MB</strong></div>
+          <div class="meter"><div id="m-ram" style="width:0%;background:var(--ok)"></div></div>
+          <div>Temp: <strong id="s-temp">--</strong> | Uptime: <strong id="s-up">--</strong></div>
+        </div>
+        <div class="card">
+          <h4>Platform</h4>
+          <div>Board: <strong id="s-board">--</strong></div>
+          <div>Kernel: <strong id="s-kern">--</strong></div>
+          <div>Arch: <strong id="s-arch">--</strong></div>
+          <div>Power Status: <strong id="s-throt">OK</strong></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:12px" id="led-card">
+        <h4>Physical ACT LED</h4>
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+          <span>Trigger: <strong id="s-led">--</strong></span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button class="btn sm" onclick="setLed('heartbeat')">Heartbeat</button>
+            <button class="btn sm ok" onclick="setLed('solid')">Solid ON</button>
+            <button class="btn sm" onclick="setLed('mmc0')">SD Activity</button>
+            <button class="btn sm" onclick="setLed('off')">Off</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Terminal -->
+  <div class="win hidden" id="win-term" style="top:36px;left:156px;width:710px;height:460px">
+    <div class="wtitle">
+      <div class="wtitle-left"><span>Terminal (ttyd)</span></div>
+      <div class="wctrls">
+        <button title="Reload" onclick="reloadTerm()">&#8635;</button>
+        <button onclick="minWin('term')">_</button>
+        <button onclick="maxWin('term')">&#9633;</button>
+        <button class="wclose" onclick="closeWin('term')">&times;</button>
+      </div>
+    </div>
+    <div class="wbody flush"><iframe id="term-frame" style="width:100%;height:100%;border:0;background:#0a0d14"></iframe></div>
+  </div>
+
+  <!-- GNOME Files (Nautilus)-Style File Manager -->
+  <div class="win hidden" id="win-files" style="top:42px;left:174px;width:760px;height:490px">
+    <div class="wtitle">
+      <div class="wtitle-left"><span>Files</span></div>
+      <div class="wctrls"><button onclick="minWin('files')">_</button><button onclick="maxWin('files')">&#9633;</button><button class="wclose" onclick="closeWin('files')">&times;</button></div>
+    </div>
+    <div class="wbody flush">
+      <div class="nautilus">
+        <aside class="naut-side">
+          <div class="naut-side-lbl">Places</div>
+          <button class="naut-place" data-place="/root" onclick="fsCd('/root')">Home (/root)</button>
+          <button class="naut-place" data-place="/" onclick="fsCd('/')">Computer (/)</button>
+          <button class="naut-place" data-place="/boot" onclick="fsCd('/boot')">Boot Config</button>
+          <button class="naut-place" data-place="/etc" onclick="fsCd('/etc')">System Config</button>
+          <button class="naut-place" data-place="/var/log" onclick="fsCd('/var/log')">Logs</button>
+          <button class="naut-place" data-place="/tmp" onclick="fsCd('/tmp')">Temp (/tmp)</button>
+        </aside>
+        <section class="naut-main">
+          <div class="naut-bar">
+            <button class="btn sm icon" title="Back" onclick="fsBack()">&#8592;</button>
+            <button class="btn sm icon" title="Up" onclick="fsUp()">&#8593;</button>
+            <div class="naut-crumbs" id="fs-crumbs"></div>
+            <input type="text" id="fs-path" value="/root" style="display:none;flex:1;min-width:140px" onkeydown="if(event.key==='Enter'){fsToggleEdit(false);fsLoad();}">
+            <button class="btn sm icon" title="Edit path" onclick="fsToggleEdit()">&#9998;</button>
+            <input type="text" id="fs-filter" placeholder="Filter..." style="width:120px" oninput="fsRender()">
+            <button class="btn sm" id="fs-view-btn" onclick="fsToggleView()">List</button>
+            <button class="btn sm" onclick="fsMkdir()">+ Folder</button>
+            <label class="btn sm primary" style="cursor:pointer">Upload<input type="file" id="fs-up" style="display:none" onchange="fsUpload(this)"></label>
+          </div>
+          <div class="naut-body" id="fs-body"></div>
+          <div class="naut-foot"><span id="fs-status">Ready</span><span id="fs-cur-label">/root</span></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Connectivity -->
+  <div class="win hidden" id="win-net" style="top:56px;left:210px;width:620px;height:420px">
+    <div class="wtitle"><div class="wtitle-left"><span>Connectivity</span></div><div class="wctrls"><button onclick="loadNet()">&#8635;</button><button onclick="minWin('net')">_</button><button onclick="maxWin('net')">&#9633;</button><button class="wclose" onclick="closeWin('net')">&times;</button></div></div>
+    <div class="wbody">
+      <div id="net-list" class="grid2"></div>
+      <div class="card" style="margin-top:12px">
+        <h4>Bluetooth</h4>
+        <div id="bt-box">Checking...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GPIO -->
+  <div class="win hidden" id="win-gpio" style="top:28px;left:220px;width:720px;height:500px">
+    <div class="wtitle"><div class="wtitle-left"><span>GPIO Live Dashboard (libgpiod)</span></div><div class="wctrls"><button onclick="loadGpio()">&#8635;</button><button onclick="minWin('gpio')">_</button><button onclick="maxWin('gpio')">&#9633;</button><button class="wclose" onclick="closeWin('gpio')">&times;</button></div></div>
+    <div class="wbody" id="gpio-body">Loading GPIO...</div>
+  </div>
+
+  <!-- Audio -->
+  <div class="win hidden" id="win-audio" style="top:72px;left:260px;width:460px;height:330px">
+    <div class="wtitle"><div class="wtitle-left"><span>ALSA Audio Control</span></div><div class="wctrls"><button onclick="loadAudio()">&#8635;</button><button onclick="minWin('audio')">_</button><button onclick="maxWin('audio')">&#9633;</button><button class="wclose" onclick="closeWin('audio')">&times;</button></div></div>
+    <div class="wbody" id="audio-body">Loading audio...</div>
+  </div>
+
+  <!-- Power -->
+  <div class="win hidden" id="win-power" style="top:120px;left:320px;width:370px;height:230px">
+    <div class="wtitle"><div class="wtitle-left"><span>Power Controls</span></div><div class="wctrls"><button class="wclose" onclick="closeWin('power')">&times;</button></div></div>
+    <div class="wbody" style="display:flex;flex-direction:column;gap:12px">
+      <p style="color:var(--muted)">Safely syncs filesystems before rebooting or halting to prevent SD card corruption.</p>
+      <div style="display:flex;gap:10px">
+        <button class="btn primary" style="flex:1;justify-content:center" onclick="doPower('reboot')">Reboot</button>
+        <button class="btn danger" style="flex:1;justify-content:center" onclick="doPower('poweroff')">Shutdown</button>
+      </div>
+      <div id="pwr-msg" style="color:var(--muted)"></div>
+    </div>
+  </div>
+</div>
+
+<div id="dock-wrap">
+  <div id="dock">
+    <button class="dockbtn open active" id="dk-sys" onclick="openWin('sys')">System</button>
+    <button class="dockbtn" id="dk-term" onclick="openWin('term')">Terminal</button>
+    <button class="dockbtn" id="dk-files" onclick="openWin('files')">Files</button>
+    <button class="dockbtn" id="dk-net" onclick="openWin('net')">Network</button>
+    <button class="dockbtn" id="dk-gpio" onclick="openWin('gpio')">GPIO</button>
+    <button class="dockbtn" id="dk-audio" onclick="openWin('audio')">Audio</button>
+    <div class="dock-sep"></div>
+    <button class="dockbtn" onclick="toggleOverview()">Apps</button>
+  </div>
+</div>
+
+<div id="overview" onclick="if(event.target===this)toggleOverview()">
+  <div style="display:flex;flex-direction:column;align-items:center;gap:12px">
+    <h2 style="font-weight:700;letter-spacing:.02em">KoraOS Applications</h2>
+    <div class="ov-grid">
+      <button class="ov-app" onclick="openWin('sys');toggleOverview()"><span class="dicon-badge" id="ov-sys"></span><strong>System</strong></button>
+      <button class="ov-app" onclick="openWin('term');toggleOverview()"><span class="dicon-badge" id="ov-term"></span><strong>Terminal</strong></button>
+      <button class="ov-app" onclick="openWin('files');toggleOverview()"><span class="dicon-badge" id="ov-files"></span><strong>Files</strong></button>
+      <button class="ov-app" onclick="openWin('net');toggleOverview()"><span class="dicon-badge" id="ov-net"></span><strong>Network</strong></button>
+      <button class="ov-app" onclick="openWin('gpio');toggleOverview()"><span class="dicon-badge" id="ov-gpio"></span><strong>GPIO</strong></button>
+      <button class="ov-app" onclick="openWin('audio');toggleOverview()"><span class="dicon-badge" id="ov-audio"></span><strong>Audio</strong></button>
+    </div>
+  </div>
+</div>
+
+<div id="lockscreen">
+  <form class="panel-box" onsubmit="doLogin(event)">
+    <h3>KoraOS Unlock</h3>
+    <p style="color:var(--muted)">Enter your PIN or password (configured via <code>WEB_PIN</code> in <code>kora.conf</code>).</p>
+    <input type="password" id="pin-in" placeholder="PIN / Password" autofocus>
+    <div id="pin-err" style="color:var(--danger);font-size:12px"></div>
+    <button class="btn primary" type="submit" style="justify-content:center">Unlock</button>
+  </form>
+</div>
+
+<div id="modal">
+  <div class="panel-box" style="width:min(94vw,720px)">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <strong id="ed-title">Edit File</strong>
+      <button class="btn sm" onclick="closeModal()">Close</button>
+    </div>
+    <textarea id="ed-text" rows="17" style="width:100%;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px"></textarea>
+    <div style="display:flex;justify-content:flex-end;gap:8px">
+      <button class="btn primary" onclick="fsSave()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let topZ = 10, es = null, termLoaded = false, editingPath = '', authRequired = false;
+let fsView = localStorage.getItem('kora_fs_view') || 'grid';
+let fsData = {path:'/root', entries:[]};
+let fsHistory = [];
+let fsPathEditing = false;
+
+const ICONS = {
+  sys: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+  term: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="3"/><polyline points="8 10 11 13 8 16"/><line x1="13" y1="16" x2="17" y2="16"/></svg>',
+  files: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#3584e4" stroke-width="2"><path fill="rgba(53,132,228,.22)" d="M3 6a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+  net: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>',
+  gpio: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#2ec27e" stroke-width="2"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>',
+  audio: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>',
+  folder: '<svg style="width:36px;height:36px" viewBox="0 0 24 24" fill="rgba(53,132,228,.28)" stroke="#3584e4" stroke-width="1.6"><path d="M3 6a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+  file: '<svg style="width:34px;height:34px" viewBox="0 0 24 24" fill="rgba(148,163,184,.16)" stroke="currentColor" stroke-width="1.6"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>'
+};
+['sys','term','files','net','gpio','audio'].forEach(k => {
+  if($('ico-'+k)) $('ico-'+k).innerHTML = ICONS[k];
+  if($('ov-'+k)) $('ov-'+k).innerHTML = ICONS[k];
+});
+
+function escHtml(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function fmtSize(n){
+  if(n < 1024) return n + ' B';
+  if(n < 1048576) return (n/1024).toFixed(1) + ' KB';
+  return (n/1048576).toFixed(1) + ' MB';
+}
+function updateClock(){
+  const d = new Date();
+  $('tb-clock').textContent = d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}) + '  ' +
+    d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'});
+}
+updateClock();
+setInterval(updateClock, 15000);
+
+function applyTheme(t){
+  document.documentElement.setAttribute('data-theme', t);
+  localStorage.setItem('kora_theme', t);
+  $('themeBtn').textContent = t === 'dark' ? 'Dark Theme' : 'Light Theme';
+}
+applyTheme(localStorage.getItem('kora_theme') || 'dark');
+function toggleTheme(){ applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'); }
+function toggleQuickSettings(){ $('qs-pop').classList.toggle('show'); }
+function toggleOverview(){ $('overview').classList.toggle('show'); $('actBtn').classList.toggle('active', $('overview').classList.contains('show')); }
+document.addEventListener('click', e => {
+  if(!$('qs-pop').contains(e.target) && e.target !== $('qs-btn')) $('qs-pop').classList.remove('show');
+});
+
+function syncDockState(){
+  ['sys','term','files','net','gpio','audio'].forEach(id => {
+    const w = $('win-'+id), dk = $('dk-'+id);
+    if(!w || !dk) return;
+    dk.classList.toggle('open', !w.classList.contains('hidden'));
+  });
+}
+function focusWin(id){
+  const w = $('win-' + id);
+  if(!w) return;
+  w.style.zIndex = ++topZ;
+  document.querySelectorAll('.dockbtn').forEach(b => b.classList.remove('active'));
+  const dk = $('dk-' + id); if(dk) dk.classList.add('active');
+}
+function openWin(id){
+  const w = $('win-' + id);
+  w.classList.remove('hidden');
+  focusWin(id);
+  syncDockState();
+  if(id === 'term' && !termLoaded){ $('term-frame').src = '/terminal/'; termLoaded = true; }
+  if(id === 'files') fsLoad();
+  if(id === 'net') loadNet();
+  if(id === 'gpio') loadGpio();
+  if(id === 'audio') loadAudio();
+}
+function closeWin(id){ $('win-' + id).classList.add('hidden'); syncDockState(); }
+function minWin(id){ $('win-' + id).classList.add('hidden'); syncDockState(); }
+function maxWin(id){ $('win-' + id).classList.toggle('max'); focusWin(id); }
+function reloadTerm(){ $('term-frame').src = '/terminal/?t=' + Date.now(); termLoaded = true; }
+
+document.querySelectorAll('.win').forEach(w => {
+  w.addEventListener('mousedown', () => focusWin(w.id.slice(4)));
+  const title = w.querySelector('.wtitle');
+  title.addEventListener('mousedown', e => {
+    if(e.target.closest('button') || w.classList.contains('max')) return;
+    const sx = e.clientX, sy = e.clientY, ox = w.offsetLeft, oy = w.offsetTop;
+    const mv = ev => { w.style.left = Math.max(0, ox + ev.clientX - sx) + 'px'; w.style.top = Math.max(0, oy + ev.clientY - sy) + 'px'; };
+    const up = () => { window.removeEventListener('mousemove', mv); window.removeEventListener('mouseup', up); };
+    window.addEventListener('mousemove', mv); window.addEventListener('mouseup', up);
+  });
+});
+
+async function api(url, opts={}){
+  const r = await fetch(url, opts);
+  if(r.status === 401){ showLock(true); throw new Error('Locked'); }
+  return r;
+}
+
+function showLock(show){
+  $('lockscreen').classList.toggle('show', show);
+  if(show){ $('pin-in').focus(); if(es){ es.close(); es = null; } }
+}
+
+async function initAuth(){
+  const r = await fetch('/api/auth/status');
+  const d = await r.json();
+  authRequired = d.enabled;
+  $('lockBtn').style.display = d.enabled ? '' : 'none';
+  if(!d.authenticated){ showLock(true); }
+  else { showLock(false); startTelemetry(); loadNet(); }
+}
+
+async function doLogin(e){
+  e.preventDefault();
+  $('pin-err').textContent = '';
+  const r = await fetch('/api/auth/login', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({pin: $('pin-in').value})
+  });
+  if(r.ok){ $('pin-in').value=''; showLock(false); startTelemetry(); loadNet(); }
+  else { $('pin-err').textContent = 'Invalid PIN / password'; }
+}
+
+async function lockNow(){
+  await fetch('/api/auth/logout', {method:'POST'});
+  showLock(true);
+}
+
+function fmtUp(sec){
+  const d = Math.floor(sec/86400), h = Math.floor((sec%86400)/3600), m = Math.floor((sec%3600)/60);
+  return (d ? d+'d ' : '') + h + 'h ' + m + 'm';
+}
+
+function updateTelemetry(t){
+  $('tb-host').textContent = t.hostname;
+  $('tb-cpu').textContent = 'CPU ' + t.cpu_pct + '%';
+  $('tb-ram').textContent = 'RAM ' + t.mem_used_mb + '/' + t.mem_total_mb + 'M';
+  $('tb-temp').textContent = t.temp_c !== null ? (t.temp_c.toFixed(1) + '°C') : '--°C';
+  $('qs-board').textContent = t.board;
+  $('s-cpu').textContent = t.cpu_pct + '%';
+  $('m-cpu').style.width = t.cpu_pct + '%';
+  $('s-ram').textContent = t.mem_used_mb + ' / ' + t.mem_total_mb + ' MB';
+  $('m-ram').style.width = Math.round(100 * t.mem_used_mb / Math.max(1, t.mem_total_mb)) + '%';
+  $('s-temp').textContent = t.temp_c !== null ? (t.temp_c.toFixed(1) + ' °C') : 'N/A';
+  $('s-up').textContent = fmtUp(t.uptime_sec);
+  $('s-board').textContent = t.board;
+  $('s-kern').textContent = t.kernel;
+  $('s-arch').textContent = t.arch;
+
+  const th = t.throttled;
+  const pwr = $('tb-pwr');
+  if(th.under_voltage || th.throttled_now){
+    pwr.innerHTML = '<span class="dot err"></span>UNDER-VOLTAGE';
+    $('s-throt').textContent = 'WARNING: Under-voltage / Throttled';
+  } else if(th.under_voltage_past || th.throttled_past){
+    pwr.innerHTML = '<span class="dot warn"></span>Past Throttle';
+    $('s-throt').textContent = 'Past under-voltage/throttle event';
+  } else {
+    pwr.innerHTML = '<span class="dot up"></span>Power OK';
+    $('s-throt').textContent = 'OK';
+  }
+  if(t.led.available){
+    $('led-card').style.display = '';
+    $('s-led').textContent = t.led.trigger + ' (brightness ' + t.led.brightness + ')';
+  } else {
+    $('led-card').style.display = 'none';
+  }
+}
+
+function startTelemetry(){
+  if(es) es.close();
+  es = new EventSource('/api/telemetry/stream');
+  es.addEventListener('telemetry', ev => updateTelemetry(JSON.parse(ev.data)));
+}
+
+async function setLed(mode){
+  await api('/api/led', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mode})});
+  const r = await api('/api/telemetry'); updateTelemetry(await r.json());
+}
+
+async function loadNet(){
+  const r = await api('/api/connectivity'); const d = await r.json();
+  let anyUp = false, usbIp = '', summary = [];
+  $('net-list').innerHTML = d.interfaces.map(i => {
+    const up = i.state === 'up' || i.ips.length > 0;
+    if(up) anyUp = true;
+    if(i.ips.length) summary.push(i.name + ': ' + i.ips[0]);
+    if(i.kind === 'usb' && i.ips.length) usbIp = i.ips[0];
+    return `<div class="card">
+      <h4>${escHtml(i.name)} (${escHtml(i.kind)})</h4>
+      <div>Status: <span class="dot ${up?'up':''}"></span> <strong>${escHtml(i.state || 'down')}</strong></div>
+      <div>IP: <strong>${escHtml(i.ips.join(', ') || 'none')}</strong></div>
+      ${i.ssid ? `<div>SSID: <strong>${escHtml(i.ssid)}</strong> (${escHtml(i.signal)})</div>` : ''}
+      <div style="color:var(--muted);font-size:11px">MAC: ${escHtml(i.mac)}</div>
+    </div>`;
+  }).join('') || '<div class="card">No network interfaces detected</div>';
+  $('tb-net').innerHTML = `<span class="dot ${anyUp?'up':'err'}"></span>Net`;
+  $('qs-net-txt').textContent = summary.join(' | ') || 'Offline';
+  if(usbIp){ $('tb-usb').style.display=''; $('tb-usb').innerHTML = `<span class="dot up"></span>USB ${escHtml(usbIp)}`; }
+  else { $('tb-usb').style.display='none'; }
+
+  const bt = d.bluetooth;
+  $('bt-box').innerHTML = `Adapters: ${escHtml(bt.adapters.join(', ') || 'none')} | BlueZ: ${bt.bluez_installed ? 'installed' : 'not installed (install via apt)'}<br>` +
+    (bt.connected.length ? bt.connected.map(escHtml).join('<br>') : 'No connected Bluetooth devices');
+}
+setInterval(() => { if(!$('lockscreen').classList.contains('show')) loadNet(); }, 8000);
+
+/* GNOME Files (Nautilus) */
+function renderCrumbs(path){
+  const parts = path.split('/').filter(Boolean);
+  let html = `<button class="crumb ${parts.length===0?'cur':''}" data-cd="/">/</button>`;
+  let acc = '';
+  parts.forEach((seg, idx) => {
+    acc += '/' + seg;
+    html += `<span class="crumb-sep">&#8250;</span><button class="crumb ${idx===parts.length-1?'cur':''}" data-cd="${escHtml(acc)}">${escHtml(seg)}</button>`;
+  });
+  $('fs-crumbs').innerHTML = html;
+  document.querySelectorAll('.naut-place').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.place === path);
+  });
+}
+function fsToggleEdit(force){
+  fsPathEditing = (force !== undefined) ? force : !fsPathEditing;
+  $('fs-crumbs').style.display = fsPathEditing ? 'none' : 'flex';
+  $('fs-path').style.display = fsPathEditing ? 'block' : 'none';
+  if(fsPathEditing) $('fs-path').focus();
+}
+function fsToggleView(){
+  fsView = (fsView === 'grid') ? 'list' : 'grid';
+  localStorage.setItem('kora_fs_view', fsView);
+  $('fs-view-btn').textContent = (fsView === 'grid') ? 'List' : 'Grid';
+  fsRender();
+}
+function fsRender(){
+  $('fs-view-btn').textContent = (fsView === 'grid') ? 'List' : 'Grid';
+  const q = ($('fs-filter').value || '').toLowerCase();
+  const list = (fsData.entries || []).filter(e => !q || e.name.toLowerCase().includes(q));
+  $('fs-status').textContent = list.length + ' item' + (list.length === 1 ? '' : 's');
+  $('fs-cur-label').textContent = fsData.path;
+
+  if(!list.length){
+    $('fs-body').innerHTML = '<div style="color:var(--muted);padding:24px;text-align:center">Empty folder</div>';
+    return;
+  }
+  const base = fsData.path === '/' ? '' : fsData.path;
+  if(fsView === 'grid'){
+    $('fs-body').innerHTML = '<div class="naut-grid">' + list.map(e => {
+      const full = base + '/' + e.name;
+      return `<div class="naut-tile" data-open="${e.dir?'dir':'file'}" data-path="${escHtml(full)}">
+        ${e.dir ? ICONS.folder : ICONS.file}
+        <div class="naut-name">${escHtml(e.name)}</div>
+        <div class="naut-meta">${e.dir ? 'Folder' : fmtSize(e.size)}</div>
+        <div class="naut-actions">
+          ${e.dir ? '' : `<button class="btn sm" data-act="edit" data-path="${escHtml(full)}">Edit</button>`}
+          ${e.dir ? '' : `<a class="btn sm" href="/api/fs/download?path=${encodeURIComponent(full)}" onclick="event.stopPropagation()">Get</a>`}
+          <button class="btn sm" data-act="ren" data-path="${escHtml(full)}">Ren</button>
+          <button class="btn sm danger" data-act="del" data-path="${escHtml(full)}">Del</button>
+        </div>
+      </div>`;
+    }).join('') + '</div>';
+  } else {
+    $('fs-body').innerHTML = '<table><thead><tr><th>Name</th><th>Size</th><th>Perm</th><th>Actions</th></tr></thead><tbody>' +
+      list.map(e => {
+        const full = base + '/' + e.name;
+        return `<tr>
+          <td><a href="#" style="color:${e.dir?'var(--accent)':'inherit'};text-decoration:none;font-weight:${e.dir?600:400}" data-open="${e.dir?'dir':'file'}" data-path="${escHtml(full)}">${e.dir ? '&#128193;' : '&#128196;'} ${escHtml(e.name)}</a></td>
+          <td>${e.dir ? '-' : fmtSize(e.size)}</td>
+          <td style="font-family:monospace">${escHtml(e.perm)}</td>
+          <td style="display:flex;gap:4px">
+            ${e.dir ? '' : `<button class="btn sm" data-act="edit" data-path="${escHtml(full)}">Edit</button>`}
+            ${e.dir ? '' : `<a class="btn sm" href="/api/fs/download?path=${encodeURIComponent(full)}">Get</a>`}
+            <button class="btn sm" data-act="ren" data-path="${escHtml(full)}">Ren</button>
+            <button class="btn sm danger" data-act="del" data-path="${escHtml(full)}">Del</button>
+          </td>
+        </tr>`;
+      }).join('') + '</tbody></table>';
+  }
+}
+
+$('fs-crumbs').addEventListener('click', e => {
+  const b = e.target.closest('[data-cd]');
+  if(b) fsCd(b.dataset.cd);
+});
+$('fs-body').addEventListener('click', e => {
+  const actEl = e.target.closest('[data-act]');
+  if(actEl){
+    e.preventDefault(); e.stopPropagation();
+    const p = actEl.dataset.path, act = actEl.dataset.act;
+    if(act === 'edit') fsEdit(p);
+    else if(act === 'ren') fsRen(p);
+    else if(act === 'del') fsDel(p);
+    return;
+  }
+  const openEl = e.target.closest('[data-open]');
+  if(openEl){
+    e.preventDefault();
+    if(openEl.dataset.open === 'dir') fsCd(openEl.dataset.path);
+    else fsEdit(openEl.dataset.path);
+  }
+});
+
+async function fsLoad(pushHist=false){
+  const p = $('fs-path').value || '/root';
+  if(pushHist && fsData.path && fsData.path !== p) fsHistory.push(fsData.path);
+  const r = await api('/api/fs/list?path=' + encodeURIComponent(p));
+  const d = await r.json();
+  if(d.error){ alert(d.error); return; }
+  fsData = d;
+  $('fs-path').value = d.path;
+  renderCrumbs(d.path);
+  fsRender();
+}
+function fsCd(p){ $('fs-path').value = p; fsLoad(true); }
+function fsBack(){ if(fsHistory.length){ $('fs-path').value = fsHistory.pop(); fsLoad(false); } }
+function fsUp(){ const p = $('fs-path').value; $('fs-path').value = p.substring(0, p.lastIndexOf('/')) || '/'; fsLoad(true); }
+async function fsMkdir(){
+  const n = prompt('New folder name:'); if(!n) return;
+  const p = ($('fs-path').value === '/' ? '' : $('fs-path').value) + '/' + n;
+  await api('/api/fs/mkdir', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({path:p})});
+  fsLoad();
+}
+async function fsUpload(inp){
+  if(!inp.files.length) return;
+  const f = inp.files[0];
+  const p = ($('fs-path').value === '/' ? '' : $('fs-path').value) + '/' + f.name;
+  await api('/api/fs/upload?path=' + encodeURIComponent(p), {method:'POST', body: f});
+  inp.value = ''; fsLoad();
+}
+async function fsEdit(p){
+  const r = await api('/api/fs/read?path=' + encodeURIComponent(p));
+  if(!r.ok){ alert('Failed to read file'); return; }
+  editingPath = p; $('ed-title').textContent = p; $('ed-text').value = await r.text();
+  $('modal').classList.add('show');
+}
+function closeModal(){ $('modal').classList.remove('show'); }
+async function fsSave(){
+  await api('/api/fs/upload?path=' + encodeURIComponent(editingPath), {method:'POST', body: $('ed-text').value});
+  closeModal(); fsLoad();
+}
+async function fsRen(p){
+  const n = prompt('Rename to path:', p); if(!n || n === p) return;
+  await api('/api/fs/rename', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({old:p, path:n})});
+  fsLoad();
+}
+async function fsDel(p){
+  if(!confirm('Delete ' + p + '?')) return;
+  await api('/api/fs/delete', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({path:p})});
+  fsLoad();
+}
+
+/* GPIO Live Dashboard */
+const RPI_PINS = [
+  ['3V3','pwr3',-1],['5V','pwr5',-1],
+  ['GPIO2 (SDA1)','gpio',2],['5V','pwr5',-1],
+  ['GPIO3 (SCL1)','gpio',3],['GND','gnd',-1],
+  ['GPIO4','gpio',4],['GPIO14 (TXD)','gpio',14],
+  ['GND','gnd',-1],['GPIO15 (RXD)','gpio',15],
+  ['GPIO17','gpio',17],['GPIO18','gpio',18],
+  ['GPIO27','gpio',27],['GND','gnd',-1],
+  ['GPIO22','gpio',22],['GPIO23','gpio',23],
+  ['3V3','pwr3',-1],['GPIO24','gpio',24],
+  ['GPIO10 (MOSI)','gpio',10],['GND','gnd',-1],
+  ['GPIO9 (MISO)','gpio',9],['GPIO25','gpio',25],
+  ['GPIO11 (SCLK)','gpio',11],['GPIO8 (CE0)','gpio',8],
+  ['GND','gnd',-1],['GPIO7 (CE1)','gpio',7],
+  ['GPIO0 (ID_SD)','gpio',0],['GPIO1 (ID_SC)','gpio',1],
+  ['GPIO5','gpio',5],['GND','gnd',-1],
+  ['GPIO6','gpio',6],['GPIO12','gpio',12],
+  ['GPIO13','gpio',13],['GND','gnd',-1],
+  ['GPIO19','gpio',19],['GPIO16','gpio',16],
+  ['GPIO26','gpio',26],['GPIO20','gpio',20],
+  ['GND','gnd',-1],['GPIO21','gpio',21]
+];
+
+function gpioStatusBadge(l){
+  if(l.held) return l.value === 1 ? '<span class="badge hi">OUT HIGH</span>' : '<span class="badge lo">OUT LOW</span>';
+  if(l.used) return `<span class="badge used">${escHtml(l.consumer || 'in use')}</span>`;
+  if(l.system) return '<span class="badge sys">system</span>';
+  if(l.value === 1) return '<span class="badge hi">IN = 1</span>';
+  if(l.value === 0) return '<span class="badge lo">IN = 0</span>';
+  return `<span class="badge">${escHtml(l.dir)}</span>`;
+}
+function gpioControlsHtml(chip, l){
+  if(!l.controllable) return '';
+  if(l.held){
+    const next = l.value === 1 ? 0 : 1;
+    return `<button class="btn sm ${l.value===1?'ok':''}" onclick="setGpio('${chip}',${l.offset},'output',${next})">${l.value===1?'1':'0'}</button>
+            <button class="btn sm" onclick="setGpio('${chip}',${l.offset},'release',0)">Rel</button>`;
+  }
+  return `<button class="btn sm" onclick="setGpio('${chip}',${l.offset},'output',1)">1</button>
+          <button class="btn sm" onclick="setGpio('${chip}',${l.offset},'output',0)">0</button>
+          <button class="btn sm" onclick="setGpio('${chip}',${l.offset},'input',0)">Read</button>`;
+}
+
+async function loadGpio(){
+  const r = await api('/api/gpio'); const d = await r.json();
+  if(!d.available || !d.chips.length){ $('gpio-body').innerHTML = '<div class="card">No GPIO chips detected</div>'; return; }
+  const c0 = d.chips.find(c => c.is_header) || d.chips.find(c => c.lines.length >= 28) || d.chips[0];
+  let heldCount = 0, usedCount = 0, freeCount = 0;
+  d.chips.forEach(c => c.lines.forEach(l => {
+    if(l.held) heldCount++;
+    else if(l.used) usedCount++;
+    else if(l.controllable) freeCount++;
+  }));
+
+  let html = `<div class="card" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <strong>${escHtml(c0.name)}</strong>
+      <span class="badge hi">Held: ${heldCount}</span>
+      <span class="badge used">In use: ${usedCount}</span>
+      <span class="badge">Free: ${freeCount}</span>
+    </div>
+    <div style="display:flex;gap:6px">
+      ${heldCount ? '<button class="btn sm danger" onclick="releaseAllGpio()">Release All</button>' : ''}
+      <button class="btn sm" onclick="loadGpio()">Refresh</button>
+    </div>
+  </div>`;
+
+  if(d.is_rpi && c0){
+    const lmap = {}; c0.lines.forEach(l => lmap[l.offset] = l);
+    html += '<div class="card"><h4>40-Pin Raspberry Pi Header (' + escHtml(c0.name) + ' - ' + escHtml(c0.label) + ')</h4><div class="hdr40">';
+    RPI_PINS.forEach(([lbl, cls, bcm], idx) => {
+      const info = bcm >= 0 ? lmap[bcm] : null;
+      const ctrl = info ? `<span style="display:inline-flex;align-items:center;gap:4px">${gpioStatusBadge(info)}${gpioControlsHtml(c0.name, info)}</span>` : '';
+      html += `<div class="pin ${cls} ${info && info.held?'held':''}"><span>${idx+1}. ${escHtml(lbl)}</span>${ctrl}</div>`;
+    });
+    html += '</div></div>';
+  }
+
+  html += d.chips.map(c => `<div class="card" style="margin-top:12px"><h4>${escHtml(c.name)} (${escHtml(c.label)})</h4><table><thead><tr><th>Offset</th><th>Name</th><th>Status</th><th>Control</th></tr></thead><tbody>` +
+    c.lines.slice(0, 64).map(l => `<tr><td>${l.offset}</td><td>${escHtml(l.name || '-')}</td><td>${gpioStatusBadge(l)}</td><td style="display:flex;gap:4px">${gpioControlsHtml(c.name, l)}</td></tr>`).join('') +
+    '</tbody></table></div>').join('');
+  $('gpio-body').innerHTML = html;
+}
+async function setGpio(chip, line, mode, value){
+  const r = await api('/api/gpio/set', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({chip, line, mode, value})});
+  const d = await r.json(); if(d.error) alert(d.error);
+  loadGpio();
+}
+async function releaseAllGpio(){
+  await api('/api/gpio/release_all', {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'});
+  loadGpio();
+}
+
+/* Audio */
+async function loadAudio(){
+  const r = await api('/api/audio'); const d = await r.json();
+  if(!d.available){ $('audio-body').innerHTML = '<div class="card">No ALSA soundcards present on this board.</div>'; return; }
+  $('audio-body').innerHTML = `<div class="card"><h4>Soundcards</h4><pre style="white-space:pre-wrap;font-size:11px">${escHtml(d.cards_raw)}</pre></div>
+    <div class="card" style="margin-top:12px">
+      <h4>Volume (${escHtml(d.active_control || 'Master')})</h4>
+      <div style="display:flex;align-items:center;gap:10px">
+        <input type="range" min="0" max="100" value="${d.volume}" style="flex:1" onchange="setVol(this.value)">
+        <strong>${d.volume}%</strong>
+        <button class="btn sm" onclick="setMute(${d.muted?0:1})">${d.muted?'Unmute':'Mute'}</button>
+      </div>
+      <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn sm ${d.route===0?'primary':''}" onclick="setRoute(0)">Auto</button>
+        <button class="btn sm ${d.route===1?'primary':''}" onclick="setRoute(1)">3.5mm Jack</button>
+        <button class="btn sm ${d.route===2?'primary':''}" onclick="setRoute(2)">HDMI</button>
+      </div>
+    </div>`;
+}
+async function setVol(v){ await api('/api/audio/volume', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({volume:Number(v)})}); loadAudio(); }
+async function setMute(m){ await api('/api/audio/volume', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mute:m})}); loadAudio(); }
+async function setRoute(rt){ await api('/api/audio/output', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({route:rt})}); loadAudio(); }
+
+async function doPower(action){
+  if(!confirm('Confirm ' + action + '?')) return;
+  $('pwr-msg').textContent = 'Executing ' + action + '...';
+  await api('/api/power', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({action})});
+}
+
+initAuth();
+</script>
+</body>
+</html>

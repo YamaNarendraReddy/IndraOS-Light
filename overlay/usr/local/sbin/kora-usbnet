@@ -1,0 +1,50 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 Yama Narendra Reddy
+# BusyBox mdev hotplug handler for Android USB tethering (usb0) and USB Ethernet.
+PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
+export PATH
+
+iface="${INTERFACE:-${MDEV:-}}"
+act="${ACTION:-}"
+[ -n "$iface" ] || exit 0
+
+case "$iface" in
+    usb*)
+        ;;
+    eth*|en*)
+        # On add, only manage hotplugged USB network adapters (not onboard eth0).
+        if [ "$act" = "add" ]; then
+            devpath=$(readlink -f "/sys/class/net/$iface/device" 2>/dev/null || true)
+            case "$devpath" in
+                */usb*) ;;
+                *) exit 0 ;;
+            esac
+            [ -f /etc/kora.conf ] && . /etc/kora.conf
+            [ "${WIRED_MODE:-dhcp}" = "static" ] && exit 0
+        fi
+        ;;
+    *)
+        exit 0
+        ;;
+esac
+
+case "$act" in
+    add)
+        (
+            [ -e "/sys/class/net/$iface" ] || exit 0
+            ip link set "$iface" up 2>/dev/null || true
+            if [ -f "/run/dhcpcd/$iface.pid" ] && kill -0 "$(cat "/run/dhcpcd/$iface.pid" 2>/dev/null)" 2>/dev/null; then
+                dhcpcd -n "$iface" >/dev/null 2>&1 || true
+            else
+                dhcpcd -q -b "$iface" >/dev/null 2>&1 || true
+            fi
+            echo "$(date '+%F %T' 2>/dev/null || true) [hotplug] add $iface -> dhcpcd" >> /var/log/kora-hotplug.log
+        ) &
+        ;;
+    remove)
+        dhcpcd -x "$iface" >/dev/null 2>&1 || true
+        echo "$(date '+%F %T' 2>/dev/null || true) [hotplug] remove $iface" >> /var/log/kora-hotplug.log
+        ;;
+esac
+exit 0

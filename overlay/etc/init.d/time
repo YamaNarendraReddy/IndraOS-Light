@@ -1,0 +1,22 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 Yama Narendra Reddy
+# Set the clock. The Pi 3 has no RTC, so it boots at the epoch and HTTPS/apt
+# would fail certificate validation. Try NTP (busybox), then the HTTP Date header.
+PATH=/sbin:/bin:/usr/sbin:/usr/bin
+export PATH
+
+now_year=$(date +%Y 2>/dev/null || echo 1970)
+[ "$now_year" -ge 2025 ] 2>/dev/null && exit 0
+
+if busybox --list 2>/dev/null | grep -qx ntpd; then
+    timeout 20 busybox ntpd -q -n -p pool.ntp.org >/dev/null 2>&1 || true
+fi
+
+now_year=$(date +%Y 2>/dev/null || echo 1970)
+if [ "$now_year" -lt 2025 ]; then
+    d=$(curl -sI --max-time 10 http://archive.ubuntu.com/ 2>/dev/null | sed -n 's/^[Dd]ate: //p' | tr -d '\r')
+    if [ -n "$d" ]; then
+        date -s "$d" >/dev/null 2>&1 || true
+    fi
+fi

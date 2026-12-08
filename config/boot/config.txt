@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 Yama Narendra Reddy
+# KoraOS boot configuration -- read by Raspberry Pi GPU firmware (Pi 3/4/5/Zero 2 W).
+# 64-bit boot: requires arm_64bit=1 and kernel8.img.
+# Do not hardcode device_tree= so firmware auto-selects the DTB per Pi board.
+arm_64bit=1
+kernel=kernel8.img
+
+# Keep the DTB above the ~43 MiB uncompressed kernel8.img memory footprint.
+device_tree_address=0x04000000
+
+# Serial console on GPIO14 (TX) / GPIO15 (RX), 115200 8N1.
+enable_uart=1
+
+# Headless: give the GPU the minimum (uses start_cd.elf / fixup_cd.dat), no display stack in the kernel.
+gpu_mem=16
+disable_overscan=1
+
+# Uncomment to force HDMI output for debugging (also rebuild kernel with DRM/FB).
+# hdmi_force_hotplug=1
+
+# Quiet firmware messages (0 = silent, 1 = errors only, 2+ = more).
+# boot_delay=0

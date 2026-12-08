@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 Yama Narendra Reddy
+# Small, cached image that only holds the cross-bootstrap tools.
+# Kept separate from the cross compiler so a rootfs rebuild does not have to
+# re-download kernel build dependencies and vice versa.
+FROM --platform=linux/amd64 docker.io/library/ubuntu:24.04
+ENV DEBIAN_FRONTEND=noninteractive
+
+# Only "main" is needed for the bootstrap tools; skipping universe makes
+# `apt-get update` several times faster and avoids a large, flaky download.
+RUN rm -f /etc/apt/sources.list.d/ubuntu.sources && \
+    { \
+      echo 'deb http://archive.ubuntu.com/ubuntu noble main'; \
+      echo 'deb http://archive.ubuntu.com/ubuntu noble-updates main'; \
+      echo 'deb http://security.ubuntu.com/ubuntu noble-security main'; \
+    } > /etc/apt/sources.list && \
+    apt-get -o Acquire::Retries=5 update && \
+    apt-get install -y --no-install-recommends \
+        debootstrap fakeroot ubuntu-keyring ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /work

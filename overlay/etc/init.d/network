@@ -1,0 +1,131 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 Yama Narendra Reddy
+# Bring up wired, USB tethering, and wireless networking from /etc/kora.conf.
+PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
+export PATH
+
+[ -f /etc/kora.conf ] && . /etc/kora.conf
+: "${WIRED_MODE:=dhcp}"
+: "${WIRED_DNS:=1.1.1.1}"
+
+# Escape a value for inclusion inside a double-quoted wpa_supplicant string.
+wpa_escape() {
+    printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'
+}
+
+ip link set lo up 2>/dev/null || ifconfig lo up 2>/dev/null
+
+# ---------- wired ----------
+for sys in /sys/class/net/eth* /sys/class/net/en*; do
+    [ -e "$sys" ] || continue
+    dev=$(basename "$sys")
+    ip link set "$dev" up
+    if [ "$WIRED_MODE" = "static" ] && [ -n "$WIRED_IP" ]; then
+        ip addr flush dev "$dev" 2>/dev/null
+        ip addr add "$WIRED_IP" dev "$dev"
+        if [ -n "$WIRED_GATEWAY" ]; then
+            ip route replace default via "$WIRED_GATEWAY" dev "$dev"
+        fi
+        printf 'nameserver %s\n' "$WIRED_DNS" > /etc/resolv.conf
+    else
+        # Wait briefly for link carrier so unplugged eth0 doesn't stall boot for 20s.
+        sleep 1
+        if [ "$(cat "$sys/carrier" 2>/dev/null || echo 0)" = "1" ]; then
+            dhcpcd -q -t 20 -w "$dev"
+        else
+            dhcpcd -q -b "$dev" 2>/dev/null || true
+        fi
+    fi
+done
+
+# ---------- usb tethering (already connected at boot) ----------
+for sys in /sys/class/net/usb*; do
+    [ -e "$sys" ] || continue
+    dev=$(basename "$sys")
+    ip link set "$dev" up 2>/dev/null || true
+    dhcpcd -q -b "$dev" 2>/dev/null || true
+done
+
+# ---------- wireless ----------
+# Pick the first wireless interface (built-in wlan0, or wlan1/wlx... for USB).
+WLAN=""
+for d in /sys/class/net/wlan* /sys/class/net/wl*; do
+    [ -e "$d" ] || continue
+    if [ -e "$d/phy80211" ] || [ -e "$d/wireless" ]; then
+        WLAN=$(basename "$d")
+        break
+    fi
+done
+
+# Built-in brcmfmac is compiled into the kernel and may probe before the rootfs
+# (where /lib/firmware lives) is mounted; if firmware load failed then, no wlan
+# interface exists. Rebind the SDIO function now that the firmware is available.
+if [ -n "$WIFI_SSID" ] && [ -z "$WLAN" ]; then
+    for d in /sys/bus/sdio/devices/*; do
+        [ -e "$d/driver" ] || continue
+        [ "$(basename "$(readlink -f "$d/driver")")" = brcmfmac ] || continue
+        n=$(basename "$d")
+        echo "$n" > /sys/bus/sdio/drivers/brcmfmac/unbind 2>/dev/null
+        sleep 1
+        echo "$n" > /sys/bus/sdio/drivers/brcmfmac/bind 2>/dev/null
+    done
+    for i in 1 2 3 4 5; do
+        sleep 1
+        for d in /sys/class/net/wlan* /sys/class/net/wl*; do
+            if [ -e "$d" ]; then WLAN=$(basename "$d"); break; fi
+        done
+        [ -n "$WLAN" ] && break
+    done
+fi
+
+if [ -n "$WIFI_SSID" ] && [ -n "$WLAN" ]; then
+    mkdir -p /etc/wpa_supplicant /var/run/wpa_supplicant /var/log
+    : "${WIFI_COUNTRY:=US}"
+    {
+        echo 'ctrl_interface=/var/run/wpa_supplicant'
+        echo 'ap_scan=1'
+        echo "country=$WIFI_COUNTRY"
+        echo 'network={'
+        echo "    ssid=\"$(wpa_escape "$WIFI_SSID")\""
+        if [ "$WIFI_AUTH" = "open" ]; then
+            echo '    key_mgmt=NONE'
+            echo '    auth_alg=OPEN'
+        else
+            echo "    psk=\"$(wpa_escape "$WIFI_PASSWORD")\""
+        fi
+        echo '    bgscan=""'
+        echo '}'
+    } > /etc/wpa_supplicant/wpa_supplicant.conf
+    chmod 600 /etc/wpa_supplicant/wpa_supplicant.conf
+
+    rfkill unblock wifi 2>/dev/null || true
+    ip link set "$WLAN" up
+    iw dev "$WLAN" set power_save off 2>/dev/null || true
+    pkill -x wpa_supplicant 2>/dev/null || true
+    wpa_supplicant -B -i "$WLAN" -c /etc/wpa_supplicant/wpa_supplicant.conf -f /var/log/wpa_supplicant.log
+    for _w in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+        if iw dev "$WLAN" link 2>/dev/null | grep -q '^Connected to '; then
+            break
+        fi
+        sleep 1
+    done
+    iw dev "$WLAN" set power_save off 2>/dev/null || true
+
+    if [ "$WIFI_MODE" = "static" ] && [ -n "$WIFI_IP" ]; then
+        ip addr flush dev "$WLAN" 2>/dev/null
+        ip addr add "$WIFI_IP" dev "$WLAN"
+        if [ -n "$WIFI_GATEWAY" ]; then
+            ip route replace default via "$WIFI_GATEWAY" dev "$WLAN"
+        fi
+        printf 'nameserver %s\n' "$WIRED_DNS" > /etc/resolv.conf
+    else
+        dhcpcd -q -t 30 -w "$WLAN"
+    fi
+
+    iw dev "$WLAN" set power_save off 2>/dev/null || true
+    if [ -x /usr/local/sbin/kora-wifi-watch ]; then
+        pkill -f '/usr/local/sbin/kora-wifi-watch' 2>/dev/null || true
+        /usr/local/sbin/kora-wifi-watch "$WLAN" >/dev/null 2>&1 &
+    fi
+fi

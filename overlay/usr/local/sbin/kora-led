@@ -1,0 +1,37 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 Yama Narendra Reddy
+# Control the physical ACT/status LED on Raspberry Pi and compatible SBCs.
+# Usage: kora-led {heartbeat|solid|on|timer|mmc0|off}
+PATH=/sbin:/bin:/usr/sbin:/usr/bin
+export PATH
+
+mode="${1:-}"
+[ -n "$mode" ] || exit 0
+
+led=""
+for cand in /sys/class/leds/ACT /sys/class/leds/led0; do
+    if [ -d "$cand" ]; then
+        led="$cand"
+        break
+    fi
+done
+[ -n "$led" ] || exit 0
+
+case "$mode" in
+    heartbeat|timer|mmc0)
+        [ -w "$led/trigger" ] && printf '%s\n' "$mode" > "$led/trigger" 2>/dev/null || true
+        ;;
+    solid|on)
+        [ -w "$led/trigger" ] && printf 'none\n' > "$led/trigger" 2>/dev/null || true
+        maxb=1
+        [ -r "$led/max_brightness" ] && maxb=$(cat "$led/max_brightness" 2>/dev/null || echo 1)
+        case "$maxb" in ''|*[!0-9]*|0) maxb=1 ;; esac
+        [ -w "$led/brightness" ] && printf '%s\n' "$maxb" > "$led/brightness" 2>/dev/null || true
+        ;;
+    off)
+        [ -w "$led/trigger" ] && printf 'none\n' > "$led/trigger" 2>/dev/null || true
+        [ -w "$led/brightness" ] && printf '0\n' > "$led/brightness" 2>/dev/null || true
+        ;;
+esac
+exit 0

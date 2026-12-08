@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 Yama Narendra Reddy
+# aarch64 cross-compilation environment for the Linux kernel, C++ tools, and images.
+FROM --platform=linux/amd64 docker.io/library/ubuntu:24.04
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        gcc-aarch64-linux-gnu g++-aarch64-linux-gnu binutils-aarch64-linux-gnu \
+        build-essential make bc flex bison libssl-dev libelf-dev libncurses-dev \
+        kmod cpio rsync xz-utils file \
+        dosfstools mtools e2fsprogs fdisk util-linux \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /work

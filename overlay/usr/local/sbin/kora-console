@@ -1,0 +1,32 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 Yama Narendra Reddy
+# Launch a serial getty on the active kernel console (board-agnostic:
+# ttyS0, ttyAMA0, ttyAMA10, ttyS2, ttyAML0, ttymxc0, etc.).
+PATH=/sbin:/bin:/usr/sbin:/usr/bin
+export PATH
+
+tty=""
+if [ -r /sys/class/tty/console/active ]; then
+    for dev in $(cat /sys/class/tty/console/active); do
+        case "$dev" in
+            tty[0-9]*) ;;
+            *) [ -c "/dev/$dev" ] && tty="$dev" ;;
+        esac
+    done
+fi
+
+if [ -z "$tty" ]; then
+    for cand in ttyAMA0 ttyS0 ttyS2 ttyAML0 ttymxc0 ttyAMA10; do
+        if [ -c "/dev/$cand" ] && stty -F "/dev/$cand" >/dev/null 2>&1; then
+            tty="$cand"
+            break
+        fi
+    done
+fi
+
+if [ -n "$tty" ]; then
+    exec /sbin/getty -L 115200 "$tty" vt100
+fi
+
+while :; do sleep 3600; done

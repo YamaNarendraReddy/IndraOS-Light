@@ -1,0 +1,19 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 Yama Narendra Reddy
+# One-shot optional package installation requested from /boot/kora.conf.
+# Runs after networking and SSH, in the background, so boot is never blocked.
+PATH=/sbin:/bin:/usr/sbin:/usr/bin
+export PATH
+export DEBIAN_FRONTEND=noninteractive
+
+[ -f /etc/kora.conf ] && . /etc/kora.conf
+[ -n "${EXTRA_PACKAGES:-}" ] || exit 0
+[ -f /etc/kora.extra.done ] && exit 0
+
+(
+    apt-get update
+    # shellcheck disable=SC2086
+    apt-get install -y --no-install-recommends $EXTRA_PACKAGES
+    touch /etc/kora.extra.done
+) > /var/log/kora-extra.log 2>&1 &

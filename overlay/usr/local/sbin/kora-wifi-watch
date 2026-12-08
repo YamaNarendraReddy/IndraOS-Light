@@ -1,0 +1,50 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 Yama Narendra Reddy
+# Keep Wi-Fi awake (disable brcmfmac power_save) and recover from AP dropouts.
+PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
+export PATH
+
+WLAN="${1:-wlan0}"
+[ -f /etc/kora.conf ] && . /etc/kora.conf
+: "${WIFI_MODE:=dhcp}"
+
+iw dev "$WLAN" set power_save off >/dev/null 2>&1 || true
+
+fails=0
+while :; do
+    sleep 20
+    [ -e "/sys/class/net/$WLAN" ] || continue
+    iw dev "$WLAN" set power_save off >/dev/null 2>&1 || true
+
+    if iw dev "$WLAN" link 2>/dev/null | grep -q '^Connected to '; then
+        fails=0
+        # Gentle keepalive to the default gateway prevents hotspot idle-deauth.
+        gw=$(ip route show dev "$WLAN" 2>/dev/null | awk '/^default /{print $3; exit}')
+        if [ -n "$gw" ]; then
+            busybox ping -c 1 -W 2 "$gw" >/dev/null 2>&1 || true
+        fi
+        if [ "$WIFI_MODE" != "static" ] && ! ip -4 addr show dev "$WLAN" 2>/dev/null | grep -q 'inet '; then
+            dhcpcd -n "$WLAN" >/dev/null 2>&1 || dhcpcd -q -b "$WLAN" >/dev/null 2>&1 || true
+        fi
+    else
+        fails=$((fails + 1))
+        if [ "$fails" -ge 2 ]; then
+            busybox logger -t kora-wifi "link down on $WLAN; reconnecting" 2>/dev/null || true
+            ip link set "$WLAN" up 2>/dev/null || true
+            iw dev "$WLAN" set power_save off >/dev/null 2>&1 || true
+            if pidof wpa_supplicant >/dev/null 2>&1; then
+                wpa_cli -i "$WLAN" reconnect >/dev/null 2>&1 || true
+            else
+                wpa_supplicant -B -i "$WLAN" -c /etc/wpa_supplicant/wpa_supplicant.conf -f /var/log/wpa_supplicant.log 2>/dev/null || true
+            fi
+            sleep 4
+            iw dev "$WLAN" set power_save off >/dev/null 2>&1 || true
+            if [ "$WIFI_MODE" != "static" ]; then
+                dhcpcd -n "$WLAN" >/dev/null 2>&1 || dhcpcd -q -b "$WLAN" >/dev/null 2>&1 || true
+            fi
+            [ -x /usr/sbin/avahi-daemon ] && /usr/sbin/avahi-daemon -r >/dev/null 2>&1 || true
+            fails=0
+        fi
+    fi
+done

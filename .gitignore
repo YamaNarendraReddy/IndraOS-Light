@@ -1,0 +1,12 @@
+work/
+*.img
+*.ext4
+*.fat
+*.tar.gz
+*.tar.xz
+*.log
+*.tmp
+src/korad/korad
+src/korad/ui_asset.hpp
+*.o
+.DS_Store

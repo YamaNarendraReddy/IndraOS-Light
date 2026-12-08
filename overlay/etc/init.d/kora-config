@@ -1,0 +1,138 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 Yama Narendra Reddy
+# Apply user settings from the FAT boot partition (/boot/kora.conf).
+# Runs on EVERY boot, so editing the file on a PC and rebooting applies changes.
+# Parsing is value-based (no `eval`), so spaces/quotes in keys and passwords are safe:
+#   SSH_AUTHORIZED_KEY=ssh-ed25519 AAAAC3Nza... user@host
+PATH=/sbin:/bin:/usr/sbin:/usr/bin
+export PATH
+
+SRC=/boot/kora.conf
+DEF=/etc/kora.conf.default
+RUNTIME=/etc/kora.conf
+
+# --- defaults ---
+HOSTNAME=kora
+ROOT_PASSWORD=
+WIRED_MODE=dhcp
+WIRED_IP=
+WIRED_GATEWAY=
+WIRED_DNS=1.1.1.1
+WIFI_SSID=
+WIFI_AUTH=wpa
+WIFI_PASSWORD=
+WIFI_COUNTRY=US
+WIFI_MODE=dhcp
+WIFI_IP=
+WIFI_GATEWAY=
+SSH_ENABLED=1
+SSH_PORT=22
+SSH_AUTHORIZED_KEY=
+WEB_ENABLED=1
+WEB_PORT=80
+WEB_PIN=kora
+EXTRA_PACKAGES=
+
+# Parse KEY=VALUE lines into the variables above. Unknown keys are ignored.
+parse_conf() {
+    file=$1
+    [ -f "$file" ] || return 0
+    tr -d '\r' < "$file" > /tmp/kora.parse
+    while IFS='=' read -r key val; do
+        # trim spaces around the key
+        key=$(printf '%s' "$key" | tr -d ' \t')
+        case "$key" in
+            ''|\#*) continue ;;
+        esac
+        # Trim surrounding whitespace, then strip one pair of matching quotes.
+        # (Quoted values may therefore contain leading/trailing spaces.)
+        val=$(printf '%s' "$val" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')
+        case "$val" in
+            \"*\") val=${val#\"}; val=${val%\"} ;;
+            \'*\') val=${val#\'}; val=${val%\'} ;;
+        esac
+        case "$key" in
+            HOSTNAME)            HOSTNAME=$val ;;
+            ROOT_PASSWORD)       ROOT_PASSWORD=$val ;;
+            WIRED_MODE)          WIRED_MODE=$val ;;
+            WIRED_IP)            WIRED_IP=$val ;;
+            WIRED_GATEWAY)       WIRED_GATEWAY=$val ;;
+            WIRED_DNS)           WIRED_DNS=$val ;;
+            WIFI_SSID)           WIFI_SSID=$val ;;
+            WIFI_AUTH)           WIFI_AUTH=$val ;;
+            WIFI_PASSWORD)       WIFI_PASSWORD=$val ;;
+            WIFI_COUNTRY)        WIFI_COUNTRY=$val ;;
+            WIFI_MODE)           WIFI_MODE=$val ;;
+            WIFI_IP)             WIFI_IP=$val ;;
+            WIFI_GATEWAY)        WIFI_GATEWAY=$val ;;
+            SSH_ENABLED)         SSH_ENABLED=$val ;;
+            SSH_PORT)            SSH_PORT=$val ;;
+            SSH_AUTHORIZED_KEY)  SSH_AUTHORIZED_KEY=$val ;;
+            WEB_ENABLED)         WEB_ENABLED=$val ;;
+            WEB_PORT)            WEB_PORT=$val ;;
+            WEB_PIN)             WEB_PIN=$val ;;
+            EXTRA_PACKAGES)      EXTRA_PACKAGES=$val ;;
+        esac
+    done < /tmp/kora.parse
+    rm -f /tmp/kora.parse
+}
+
+# Defaults from the image, then the host-edited boot config overrides them.
+parse_conf "$DEF"
+parse_conf "$SRC"
+
+# Hostname: validate and apply.
+HOSTNAME=$(printf '%s' "$HOSTNAME" | tr -cd 'A-Za-z0-9.-' | cut -c1-63)
+[ -n "$HOSTNAME" ] || HOSTNAME=kora
+printf '%s\n' "$HOSTNAME" > /etc/hostname
+hostname "$HOSTNAME" 2>/dev/null || true
+if [ -f /etc/hosts ]; then
+    grep -v '^127\.0\.1\.1[[:space:]]' /etc/hosts > /tmp/kora.hosts 2>/dev/null || true
+    printf '127.0.1.1\t%s\n' "$HOSTNAME" >> /tmp/kora.hosts
+    cat /tmp/kora.hosts > /etc/hosts
+    rm -f /tmp/kora.hosts
+else
+    printf '127.0.0.1\tlocalhost\n127.0.1.1\t%s\n' "$HOSTNAME" > /etc/hosts
+fi
+
+# Root password (only changed when the value differs; stored as a hash marker).
+if [ -n "$ROOT_PASSWORD" ]; then
+    H=$(printf '%s' "$ROOT_PASSWORD" | sha256sum | cut -d' ' -f1)
+    if [ "$(cat /etc/kora.rootpass 2>/dev/null)" != "$H" ]; then
+        printf 'root:%s\n' "$ROOT_PASSWORD" | chpasswd
+        printf '%s\n' "$H" > /etc/kora.rootpass
+        chmod 600 /etc/kora.rootpass
+    fi
+fi
+
+# Web UI unlock PIN/password (written every boot so /boot/kora.conf stays declarative).
+printf '%s\n' "$WEB_PIN" > /etc/kora.web.pin
+chmod 600 /etc/kora.web.pin
+
+# Single-quote a value so the runtime file can be safely sourced later.
+q() {
+    printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"
+}
+
+cat > "$RUNTIME" <<EOF
+HOSTNAME=$(q "$HOSTNAME")
+WIRED_MODE=$(q "$WIRED_MODE")
+WIRED_IP=$(q "$WIRED_IP")
+WIRED_GATEWAY=$(q "$WIRED_GATEWAY")
+WIRED_DNS=$(q "$WIRED_DNS")
+WIFI_SSID=$(q "$WIFI_SSID")
+WIFI_AUTH=$(q "$WIFI_AUTH")
+WIFI_PASSWORD=$(q "$WIFI_PASSWORD")
+WIFI_COUNTRY=$(q "$WIFI_COUNTRY")
+WIFI_MODE=$(q "$WIFI_MODE")
+WIFI_IP=$(q "$WIFI_IP")
+WIFI_GATEWAY=$(q "$WIFI_GATEWAY")
+SSH_ENABLED=$(q "$SSH_ENABLED")
+SSH_PORT=$(q "$SSH_PORT")
+SSH_AUTHORIZED_KEY=$(q "$SSH_AUTHORIZED_KEY")
+WEB_ENABLED=$(q "$WEB_ENABLED")
+WEB_PORT=$(q "$WEB_PORT")
+EXTRA_PACKAGES=$(q "$EXTRA_PACKAGES")
+EOF
+chmod 600 "$RUNTIME"

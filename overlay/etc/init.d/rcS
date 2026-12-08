@@ -1,0 +1,108 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 Yama Narendra Reddy
+# KoraOS early boot script (busybox init -> /etc/init.d/rcS).
+PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
+export PATH
+
+# Ensure virtual kernel filesystems are mounted (debootstrap --second-stage
+# treats / like a chroot and unmounts /proc, /sys, /dev/pts, /dev/shm on exit).
+mount_vfs() {
+    [ -e /proc/mounts ] || mount -t proc proc /proc
+    [ -d /sys/kernel ]  || mount -t sysfs sysfs /sys
+    grep -qs '[[:space:]]/run[[:space:]]' /proc/mounts     || mount -t tmpfs  tmpfs  /run     2>/dev/null || true
+    mkdir -p /dev/pts /dev/shm
+    grep -qs '[[:space:]]/dev/pts[[:space:]]' /proc/mounts || mount -t devpts devpts /dev/pts 2>/dev/null || true
+    grep -qs '[[:space:]]/dev/shm[[:space:]]' /proc/mounts || mount -t tmpfs  tmpfs  /dev/shm 2>/dev/null || true
+    [ -L /etc/mtab ] || ln -sf /proc/self/mounts /etc/mtab
+}
+
+mount_vfs
+
+# Early ACT LED boot signaling (heartbeat during boot / first-boot setup).
+/usr/local/sbin/kora-led heartbeat
+
+# First boot: finish the debootstrap "second stage" natively (package
+# configuration was deferred because the build host is x86_64). Needs /proc.
+mkdir -p /var/log /var/lib/kora
+if [ -x /debootstrap/debootstrap ] && [ ! -f /var/lib/kora/second-stage.done ]; then
+    echo "[kora] First boot: completing package configuration (1-2 minutes) ..."
+    DEBIAN_FRONTEND=noninteractive /debootstrap/debootstrap --second-stage > /var/log/kora-firstboot.log 2>&1
+    if [ $? -eq 0 ]; then
+        touch /var/lib/kora/second-stage.done
+        echo "[kora] Package configuration complete."
+    else
+        echo "[kora] WARNING: first-boot configuration failed; see /var/log/kora-firstboot.log"
+    fi
+    # Restore virtual filesystems unmounted by debootstrap's exit cleanup trap.
+    mount_vfs
+fi
+
+# Start compact rotating syslogd + klogd so kernel/brcmfmac/Wi-Fi events persist in /var/log/messages.
+if command -v busybox >/dev/null 2>&1; then
+    busybox syslogd -O /var/log/messages -s 256 -b 2 2>/dev/null || true
+    busybox klogd 2>/dev/null || true
+fi
+
+# Make sure a login PAM stack exists even if the package's conffile was not
+# installed (dropbear does not use PAM; this is only for getty/login).
+if [ ! -s /etc/pam.d/login ]; then
+    mkdir -p /etc/pam.d
+    cat > /etc/pam.d/login <<'EOF'
+auth     required pam_unix.so
+account  required pam_unix.so
+session  required pam_unix.so
+password required pam_unix.so
+EOF
+fi
+
+# Make the FAT boot partition available so /boot/kora.conf can be read/edited
+# from any host machine (this is the main "configure on your PC" mechanism).
+mkdir -p /boot
+mount -t vfat -o ro LABEL=BOOT /boot 2>/dev/null || \
+    mount -t vfat -o ro PARTUUID=4b4f5241-01 /boot 2>/dev/null || {
+        bdev=$(blkid -t LABEL=BOOT -o device 2>/dev/null | head -1 || true)
+        [ -n "$bdev" ] || bdev=$(blkid -t PARTUUID=4b4f5241-01 -o device 2>/dev/null | head -1 || true)
+        if [ -n "$bdev" ] && [ -b "$bdev" ]; then
+            mount -t vfat -o ro "$bdev" /boot 2>/dev/null || true
+        elif [ -b /dev/mmcblk0p1 ]; then
+            mount -t vfat -o ro /dev/mmcblk0p1 /boot 2>/dev/null || true
+        fi
+    }
+
+# Load board-specific modules (two coldplug passes handle buses like PCIe/USB/SDIO).
+KVER=$(uname -r)
+if [ -d "/lib/modules/$KVER" ]; then
+    [ -f "/lib/modules/$KVER/modules.dep.bin" ] || depmod -a 2>/dev/null || true
+    if command -v modprobe >/dev/null 2>&1; then
+        for _pass in 1 2; do
+            find /sys/devices -name modalias -exec cat {} + 2>/dev/null \
+                | sort -u | xargs -r modprobe -abq 2>/dev/null || true
+        done
+    fi
+fi
+
+# Re-apply heartbeat in case the board LED driver loaded via coldplug modprobe.
+/usr/local/sbin/kora-led heartbeat
+
+# Apply user configuration from the boot partition (hostname, passwords, wifi, web...).
+/etc/init.d/kora-config
+hostname -F /etc/hostname 2>/dev/null || true
+
+# Networking first, then hotplug netlink daemon (usb0 tethering / USB devices),
+# clock sync, mDNS (dbus + avahi-daemon -> kora.local), SSH, Web Desktop, and extras.
+/etc/init.d/network
+if command -v busybox >/dev/null 2>&1; then
+    : > /dev/mdev.seq
+    busybox mdev -d
+fi
+/etc/init.d/time
+/etc/init.d/mdns
+/etc/init.d/sshd
+/etc/init.d/korad
+/etc/init.d/extras
+
+# System ready: switch ACT LED from heartbeat to solid ON.
+/usr/local/sbin/kora-led solid
+
+cat /etc/motd

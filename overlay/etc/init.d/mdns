@@ -1,0 +1,66 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 Yama Narendra Reddy
+# Start D-Bus system bus and Avahi mDNS daemon (<hostname>.local, default kora.local).
+PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
+export PATH
+
+[ -f /etc/kora.conf ] && . /etc/kora.conf
+: "${SSH_ENABLED:=1}"
+: "${SSH_PORT:=22}"
+: "${WEB_ENABLED:=1}"
+: "${WEB_PORT:=80}"
+case "$SSH_PORT" in ''|*[!0-9]*) SSH_PORT=22 ;; esac
+case "$WEB_PORT" in ''|*[!0-9]*) WEB_PORT=80 ;; esac
+
+# 1) System D-Bus (required by avahi-daemon).
+if [ -x /etc/init.d/dbus ]; then
+    /etc/init.d/dbus start >/dev/null 2>&1 || true
+elif [ -x /usr/bin/dbus-daemon ]; then
+    mkdir -p /run/dbus /var/lib/dbus
+    chown messagebus:messagebus /run/dbus 2>/dev/null || true
+    [ -x /usr/bin/dbus-uuidgen ] && /usr/bin/dbus-uuidgen --ensure 2>/dev/null || true
+    /usr/bin/dbus-daemon --system --fork 2>/dev/null || true
+fi
+
+# 2) Advertise Web Desktop (_http._tcp) and SSH (_ssh._tcp) via Avahi.
+mkdir -p /run/avahi-daemon /etc/avahi/services
+chown avahi:avahi /run/avahi-daemon 2>/dev/null || true
+
+if [ "$WEB_ENABLED" = "1" ]; then
+    cat > /etc/avahi/services/korad.service <<EOF
+<?xml version="1.0" standalone='no'?>
+<!DOCTYPE service-group SYSTEM "avahi-service.dtd">
+<service-group>
+  <name replace-wildcards="yes">KoraOS Desktop (%h)</name>
+  <service>
+    <type>_http._tcp</type>
+    <port>${WEB_PORT}</port>
+  </service>
+</service-group>
+EOF
+else
+    rm -f /etc/avahi/services/korad.service
+fi
+
+if [ "$SSH_ENABLED" = "1" ]; then
+    cat > /etc/avahi/services/ssh.service <<EOF
+<?xml version="1.0" standalone='no'?>
+<!DOCTYPE service-group SYSTEM "avahi-service.dtd">
+<service-group>
+  <name replace-wildcards="yes">%h</name>
+  <service>
+    <type>_ssh._tcp</type>
+    <port>${SSH_PORT}</port>
+  </service>
+</service-group>
+EOF
+else
+    rm -f /etc/avahi/services/ssh.service
+fi
+
+# 3) Start avahi-daemon.
+if [ -x /usr/sbin/avahi-daemon ]; then
+    /usr/sbin/avahi-daemon -c 2>/dev/null && /usr/sbin/avahi-daemon -k 2>/dev/null || true
+    /usr/sbin/avahi-daemon -D >/var/log/avahi.log 2>&1 || true
+fi

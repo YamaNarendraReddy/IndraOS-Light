@@ -1,0 +1,12 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 Yama Narendra Reddy
+# Launch a getty on tty1 when a virtual terminal is available.
+PATH=/sbin:/bin:/usr/sbin:/usr/bin
+export PATH
+
+if [ -c /dev/tty1 ] && [ -e /sys/devices/virtual/tty/tty1 ]; then
+    exec /sbin/getty -L 38400 tty1
+fi
+
+while :; do sleep 3600; done
