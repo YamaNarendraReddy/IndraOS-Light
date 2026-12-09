@@ -35,8 +35,8 @@ for attempt in 1 2 3; do
 set -euo pipefail
 # Force IPv4 for wget: ports.ubuntu.com advertises IPv6 first and this build
 # host has a broken/slow IPv6 route, which makes downloads crawl.
-printf "inet4_only = on\nprefer-family = IPv4\ntries = 20\nwaitretry = 3\nread_timeout = 60\ndns_timeout = 30\nconnect_timeout = 30\nretry_connrefused = on\n" > /etc/wgetrc.kora
-export WGETRC=/etc/wgetrc.kora
+printf "inet4_only = on\nprefer-family = IPv4\ntries = 20\nwaitretry = 3\nread_timeout = 60\ndns_timeout = 30\nconnect_timeout = 30\nretry_connrefused = on\n" > /etc/wgetrc.indra
+export WGETRC=/etc/wgetrc.indra
 rm -rf /work/out/rootfs
 mkdir -p /work/out/rootfs
 # fakeroot lets the mknod calls debootstrap makes for /dev/null etc. succeed
@@ -63,11 +63,11 @@ echo "[*] debootstrap first stage complete"
 done
 fi
 
-echo "[*] Applying KoraOS overlay ..."
+echo "[*] Applying IndraOS-Light overlay ..."
 cp -a "$PROJECT/overlay/." "$ROOTFSDIR/"
 chmod 0755 "$ROOTFSDIR"/etc/init.d/* 2>/dev/null || true
 chmod 0644 "$ROOTFSDIR"/etc/inittab "$ROOTFSDIR"/etc/motd "$ROOTFSDIR"/etc/mdev.conf \
-           "$ROOTFSDIR"/etc/kora.conf.default "$ROOTFSDIR"/etc/profile.d/* 2>/dev/null || true
+           "$ROOTFSDIR"/etc/indra.conf.default "$ROOTFSDIR"/etc/profile.d/* 2>/dev/null || true
 chmod 0700 "$ROOTFSDIR"/root 2>/dev/null || true
 chmod 0755 "$ROOTFSDIR"/usr/sbin/policy-rc.d "$ROOTFSDIR"/usr/local/sbin/* 2>/dev/null || true
 
@@ -95,7 +95,7 @@ sysfs          /sys   sysfs  defaults           0 0
 tmpfs          /tmp   tmpfs  defaults,size=64m  0 0
 LABEL=BOOT     /boot  vfat   defaults,ro        0 0
 EOF
-printf 'kora\n' > "$ROOTFSDIR/etc/hostname"
+printf 'indra\n' > "$ROOTFSDIR/etc/hostname"
 
 # Make bash the root login shell and a valid shell.
 if [ -f "$ROOTFSDIR/etc/passwd" ]; then
@@ -198,12 +198,12 @@ for board in raspberrypi,400 raspberrypi,4-compute-module; do
     done
 done
 
-# Install korad Web Desktop daemon (build first if missing).
-[ -x "$OUT/korad" ] || "$HERE/build-web.sh"
-install -m 0755 "$OUT/korad" "$ROOTFSDIR/usr/local/sbin/korad"
+# Install Indrad Web Desktop daemon (build first if missing).
+[ -x "$OUT/indrad" ] || "$HERE/build-web.sh"
+install -m 0755 "$OUT/indrad" "$ROOTFSDIR/usr/local/sbin/indrad"
 
 # Install the ROS 2 helper on the target.
-install -m 0755 "$PROJECT/scripts/kora-install-ros2" "$ROOTFSDIR/usr/local/bin/kora-install-ros2"
+install -m 0755 "$PROJECT/scripts/indra-install-ros2" "$ROOTFSDIR/usr/local/bin/indra-install-ros2"
 
 echo "[*] Rootfs size (first stage):"
 du -sh "$ROOTFSDIR"

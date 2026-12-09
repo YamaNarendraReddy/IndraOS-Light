@@ -5,7 +5,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KoraOS Desktop</title>
+<title>Indrad Desktop</title>
 <style>
 :root{
   --bg:#0b0f17;
@@ -299,7 +299,7 @@ input:focus,textarea:focus{border-color:var(--accent)}
 <div id="topbar">
   <div class="tb-left">
     <button class="shell-btn" onclick="toggleOverview()" id="actBtn">Activities</button>
-    <span class="pill"><span class="dot up"></span><strong>KoraOS</strong> <span id="tb-host" style="color:var(--muted)">kora</span></span>
+    <span class="pill"><span class="dot up"></span><strong>Indrad</strong> <span id="tb-host" style="color:var(--muted)">indra</span></span>
   </div>
   <div class="tb-center">
     <span class="shell-btn" id="tb-clock">--:--</span>
@@ -493,7 +493,7 @@ input:focus,textarea:focus{border-color:var(--accent)}
 
 <div id="overview" onclick="if(event.target===this)toggleOverview()">
   <div style="display:flex;flex-direction:column;align-items:center;gap:12px">
-    <h2 style="font-weight:700;letter-spacing:.02em">KoraOS Applications</h2>
+    <h2 style="font-weight:700;letter-spacing:.02em">Indrad Applications</h2>
     <div class="ov-grid">
       <button class="ov-app" onclick="openWin('sys');toggleOverview()"><span class="dicon-badge" id="ov-sys"></span><strong>System</strong></button>
       <button class="ov-app" onclick="openWin('term');toggleOverview()"><span class="dicon-badge" id="ov-term"></span><strong>Terminal</strong></button>
@@ -507,8 +507,8 @@ input:focus,textarea:focus{border-color:var(--accent)}
 
 <div id="lockscreen">
   <form class="panel-box" onsubmit="doLogin(event)">
-    <h3>KoraOS Unlock</h3>
-    <p style="color:var(--muted)">Enter your PIN or password (configured via <code>WEB_PIN</code> in <code>kora.conf</code>).</p>
+    <h3>Indrad Unlock</h3>
+    <p style="color:var(--muted)">Enter your PIN or password (configured via <code>WEB_PIN</code> in <code>indra.conf</code>).</p>
     <input type="password" id="pin-in" placeholder="PIN / Password" autofocus>
     <div id="pin-err" style="color:var(--danger);font-size:12px"></div>
     <button class="btn primary" type="submit" style="justify-content:center">Unlock</button>
@@ -531,7 +531,7 @@ input:focus,textarea:focus{border-color:var(--accent)}
 <script>
 const $ = id => document.getElementById(id);
 let topZ = 10, es = null, termLoaded = false, editingPath = '', authRequired = false;
-let fsView = localStorage.getItem('kora_fs_view') || 'grid';
+let fsView = localStorage.getItem('indra_fs_view') || 'grid';
 let fsData = {path:'/root', entries:[]};
 let fsHistory = [];
 let fsPathEditing = false;
@@ -569,10 +569,10 @@ setInterval(updateClock, 15000);
 
 function applyTheme(t){
   document.documentElement.setAttribute('data-theme', t);
-  localStorage.setItem('kora_theme', t);
+  localStorage.setItem('indra_theme', t);
   $('themeBtn').textContent = t === 'dark' ? 'Dark Theme' : 'Light Theme';
 }
-applyTheme(localStorage.getItem('kora_theme') || 'dark');
+applyTheme(localStorage.getItem('indra_theme') || 'dark');
 function toggleTheme(){ applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'); }
 function toggleQuickSettings(){ $('qs-pop').classList.toggle('show'); }
 function toggleOverview(){ $('overview').classList.toggle('show'); $('actBtn').classList.toggle('active', $('overview').classList.contains('show')); }
@@ -759,7 +759,7 @@ function fsToggleEdit(force){
 }
 function fsToggleView(){
   fsView = (fsView === 'grid') ? 'list' : 'grid';
-  localStorage.setItem('kora_fs_view', fsView);
+  localStorage.setItem('indra_fs_view', fsView);
   $('fs-view-btn').textContent = (fsView === 'grid') ? 'List' : 'Grid';
   fsRender();
 }

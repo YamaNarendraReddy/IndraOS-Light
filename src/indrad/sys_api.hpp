@@ -21,7 +21,7 @@
 #include <unistd.h>
 #include <vector>
 
-namespace kora {
+namespace indra {
 
 namespace fs = std::filesystem;
 
@@ -144,7 +144,7 @@ inline std::string telemetry_json() {
     struct utsname uts {};
     uname(&uts);
 
-    char host[256] = "kora";
+    char host[256] = "indra";
     gethostname(host, sizeof(host) - 1);
 
     double cpu_pct = compute_cpu_percent();
@@ -751,4 +751,4 @@ inline std::string audio_json() {
     return js.str();
 }
 
-}  // namespace kora
+}  // namespace indra

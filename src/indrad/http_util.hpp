@@ -18,7 +18,7 @@
 #include <unistd.h>
 #include <vector>
 
-namespace kora {
+namespace indra {
 
 inline std::string trim(std::string_view sv) {
     size_t b = 0;
@@ -227,4 +227,4 @@ inline int json_get_int(std::string_view json, std::string_view key, int fallbac
     return fallback;
 }
 
-}  // namespace kora
+}  // namespace indra

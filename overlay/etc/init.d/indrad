@@ -1,14 +1,14 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-2.0-only
 # Copyright (C) 2026 Yama Narendra Reddy
-# Start ttyd (localhost web terminal backend) and korad (KoraOS Web Desktop daemon).
+# Start ttyd (localhost web terminal backend) and Indrad (IndraOS-Light Web Desktop daemon).
 PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
 export PATH
 export HOME=/root
 export USER=root
 export TERM=xterm-256color
 
-[ -f /etc/kora.conf ] && . /etc/kora.conf
+[ -f /etc/indra.conf ] && . /etc/indra.conf
 : "${WEB_ENABLED:=1}"
 : "${WEB_PORT:=80}"
 case "$WEB_PORT" in ''|*[!0-9]*) WEB_PORT=80 ;; esac
@@ -17,7 +17,7 @@ case "$WEB_PORT" in ''|*[!0-9]*) WEB_PORT=80 ;; esac
 
 mkdir -p /var/run /var/log
 
-# 1) ttyd bound strictly to 127.0.0.1:7681 behind korad's auth proxy.
+# 1) ttyd bound strictly to 127.0.0.1:7681 behind Indrad's auth proxy.
 if [ -x /usr/bin/ttyd ]; then
     start-stop-daemon --stop --quiet --oknodo --pidfile /var/run/ttyd.pid --exec /usr/bin/ttyd 2>/dev/null || true
     rm -f /var/run/ttyd.pid
@@ -27,13 +27,13 @@ if [ -x /usr/bin/ttyd ]; then
         (/usr/bin/ttyd -i 127.0.0.1 -p 7681 -b /terminal -W /bin/bash -l >/var/log/ttyd.log 2>&1 &)
 fi
 
-# 2) korad Web-Native Desktop UI & REST/SSE/WebSocket daemon.
-if [ -x /usr/local/sbin/korad ]; then
-    start-stop-daemon --stop --quiet --oknodo --pidfile /var/run/korad.pid --exec /usr/local/sbin/korad 2>/dev/null || true
-    rm -f /var/run/korad.pid
-    start-stop-daemon --start --background --make-pidfile --pidfile /var/run/korad.pid \
-        --startas /bin/sh -- -c "exec /usr/local/sbin/korad --port '$WEB_PORT' --pin-file /etc/kora.web.pin >/var/log/korad.log 2>&1" \
+# 2) Indrad Web-Native Desktop UI & REST/SSE/WebSocket daemon.
+if [ -x /usr/local/sbin/indrad ]; then
+    start-stop-daemon --stop --quiet --oknodo --pidfile /var/run/indrad.pid --exec /usr/local/sbin/indrad 2>/dev/null || true
+    rm -f /var/run/indrad.pid
+    start-stop-daemon --start --background --make-pidfile --pidfile /var/run/indrad.pid \
+        --startas /bin/sh -- -c "exec /usr/local/sbin/indrad --port '$WEB_PORT' --pin-file /etc/indra.web.pin >/var/log/indrad.log 2>&1" \
         2>/dev/null || \
-        (/usr/local/sbin/korad --port "$WEB_PORT" --pin-file /etc/kora.web.pin >/var/log/korad.log 2>&1 &)
-    echo "$WEB_PORT" > /var/run/kora.webport
+        (/usr/local/sbin/indrad --port "$WEB_PORT" --pin-file /etc/indra.web.pin >/var/log/indrad.log 2>&1 &)
+    echo "$WEB_PORT" > /var/run/indra.webport
 fi

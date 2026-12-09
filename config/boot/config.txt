@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # Copyright (C) 2026 Yama Narendra Reddy
-# KoraOS boot configuration -- read by Raspberry Pi GPU firmware (Pi 3/4/5/Zero 2 W).
+# IndraOS-Light boot configuration -- read by Raspberry Pi GPU firmware (Pi 3/4/5/Zero 2 W).
 # 64-bit boot: requires arm_64bit=1 and kernel8.img.
 # Do not hardcode device_tree= so firmware auto-selects the DTB per Pi board.
 arm_64bit=1

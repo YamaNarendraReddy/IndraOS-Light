@@ -31,7 +31,7 @@ podman run --rm \
     "$CROSS_IMAGE" bash -c '
 set -euo pipefail
 make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- defconfig
-cat /project/kernel/kora.config >> .config
+cat /project/kernel/indra.config >> .config
 make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
 echo "[*] Verifying critical kernel options ..."
 missing=0

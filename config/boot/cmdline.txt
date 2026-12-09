@@ -1,1 +1,1 @@
-root=PARTUUID=4b4f5241-02 rootfstype=ext4 rootwait rw fsck.repair=yes brcmfmac.roamoff=1
+root=PARTUUID=494e4452-02 rootfstype=ext4 rootwait rw fsck.repair=yes brcmfmac.roamoff=1

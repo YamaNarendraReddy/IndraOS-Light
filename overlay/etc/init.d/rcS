@@ -1,7 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-2.0-only
 # Copyright (C) 2026 Yama Narendra Reddy
-# KoraOS early boot script (busybox init -> /etc/init.d/rcS).
+# IndraOS-Light early boot script (busybox init -> /etc/init.d/rcS).
 PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
 export PATH
 
@@ -20,19 +20,19 @@ mount_vfs() {
 mount_vfs
 
 # Early ACT LED boot signaling (heartbeat during boot / first-boot setup).
-/usr/local/sbin/kora-led heartbeat
+/usr/local/sbin/indra-led heartbeat
 
 # First boot: finish the debootstrap "second stage" natively (package
 # configuration was deferred because the build host is x86_64). Needs /proc.
-mkdir -p /var/log /var/lib/kora
-if [ -x /debootstrap/debootstrap ] && [ ! -f /var/lib/kora/second-stage.done ]; then
-    echo "[kora] First boot: completing package configuration (1-2 minutes) ..."
-    DEBIAN_FRONTEND=noninteractive /debootstrap/debootstrap --second-stage > /var/log/kora-firstboot.log 2>&1
+mkdir -p /var/log /var/lib/indra
+if [ -x /debootstrap/debootstrap ] && [ ! -f /var/lib/indra/second-stage.done ]; then
+    echo "[indra] First boot: completing package configuration (1-2 minutes) ..."
+    DEBIAN_FRONTEND=noninteractive /debootstrap/debootstrap --second-stage > /var/log/indra-firstboot.log 2>&1
     if [ $? -eq 0 ]; then
-        touch /var/lib/kora/second-stage.done
-        echo "[kora] Package configuration complete."
+        touch /var/lib/indra/second-stage.done
+        echo "[indra] Package configuration complete."
     else
-        echo "[kora] WARNING: first-boot configuration failed; see /var/log/kora-firstboot.log"
+        echo "[indra] WARNING: first-boot configuration failed; see /var/log/indra-firstboot.log"
     fi
     # Restore virtual filesystems unmounted by debootstrap's exit cleanup trap.
     mount_vfs
@@ -56,13 +56,13 @@ password required pam_unix.so
 EOF
 fi
 
-# Make the FAT boot partition available so /boot/kora.conf can be read/edited
+# Make the FAT boot partition available so /boot/indra.conf can be read/edited
 # from any host machine (this is the main "configure on your PC" mechanism).
 mkdir -p /boot
 mount -t vfat -o ro LABEL=BOOT /boot 2>/dev/null || \
-    mount -t vfat -o ro PARTUUID=4b4f5241-01 /boot 2>/dev/null || {
+    mount -t vfat -o ro PARTUUID=494e4452-01 /boot 2>/dev/null || {
         bdev=$(blkid -t LABEL=BOOT -o device 2>/dev/null | head -1 || true)
-        [ -n "$bdev" ] || bdev=$(blkid -t PARTUUID=4b4f5241-01 -o device 2>/dev/null | head -1 || true)
+        [ -n "$bdev" ] || bdev=$(blkid -t PARTUUID=494e4452-01 -o device 2>/dev/null | head -1 || true)
         if [ -n "$bdev" ] && [ -b "$bdev" ]; then
             mount -t vfat -o ro "$bdev" /boot 2>/dev/null || true
         elif [ -b /dev/mmcblk0p1 ]; then
@@ -83,14 +83,14 @@ if [ -d "/lib/modules/$KVER" ]; then
 fi
 
 # Re-apply heartbeat in case the board LED driver loaded via coldplug modprobe.
-/usr/local/sbin/kora-led heartbeat
+/usr/local/sbin/indra-led heartbeat
 
 # Apply user configuration from the boot partition (hostname, passwords, wifi, web...).
-/etc/init.d/kora-config
+/etc/init.d/indra-config
 hostname -F /etc/hostname 2>/dev/null || true
 
 # Networking first, then hotplug netlink daemon (usb0 tethering / USB devices),
-# clock sync, mDNS (dbus + avahi-daemon -> kora.local), SSH, Web Desktop, and extras.
+# clock sync, mDNS (dbus + avahi-daemon -> indra.local), SSH, Web Desktop, and extras.
 /etc/init.d/network
 if command -v busybox >/dev/null 2>&1; then
     : > /dev/mdev.seq
@@ -99,10 +99,10 @@ fi
 /etc/init.d/time
 /etc/init.d/mdns
 /etc/init.d/sshd
-/etc/init.d/korad
+/etc/init.d/indrad
 /etc/init.d/extras
 
 # System ready: switch ACT LED from heartbeat to solid ON.
-/usr/local/sbin/kora-led solid
+/usr/local/sbin/indra-led solid
 
 cat /etc/motd

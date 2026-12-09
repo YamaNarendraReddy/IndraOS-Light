@@ -1,11 +1,11 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-2.0-only
 # Copyright (C) 2026 Yama Narendra Reddy
-# Bring up wired, USB tethering, and wireless networking from /etc/kora.conf.
+# Bring up wired, USB tethering, and wireless networking from /etc/indra.conf.
 PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
 export PATH
 
-[ -f /etc/kora.conf ] && . /etc/kora.conf
+[ -f /etc/indra.conf ] && . /etc/indra.conf
 : "${WIRED_MODE:=dhcp}"
 : "${WIRED_DNS:=1.1.1.1}"
 
@@ -124,8 +124,8 @@ if [ -n "$WIFI_SSID" ] && [ -n "$WLAN" ]; then
     fi
 
     iw dev "$WLAN" set power_save off 2>/dev/null || true
-    if [ -x /usr/local/sbin/kora-wifi-watch ]; then
-        pkill -f '/usr/local/sbin/kora-wifi-watch' 2>/dev/null || true
-        /usr/local/sbin/kora-wifi-watch "$WLAN" >/dev/null 2>&1 &
+    if [ -x /usr/local/sbin/indra-wifi-watch ]; then
+        pkill -f '/usr/local/sbin/indra-wifi-watch' 2>/dev/null || true
+        /usr/local/sbin/indra-wifi-watch "$WLAN" >/dev/null 2>&1 &
     fi
 fi

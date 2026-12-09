@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # Copyright (C) 2026 Yama Narendra Reddy
-# KoraOS shell defaults.
+# IndraOS-Light shell defaults.
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 if command -v nano >/dev/null 2>&1; then
     export EDITOR=nano

@@ -1,8 +1,8 @@
-# KoraOS /etc/inittab  (busybox init)
+# IndraOS-Light /etc/inittab  (busybox init)
 ::sysinit:/etc/init.d/rcS
 # Automatically attach getty to whichever serial console the board/DT/UEFI uses.
-::respawn:/usr/local/sbin/kora-console
-tty1::respawn:/usr/local/sbin/kora-vt
+::respawn:/usr/local/sbin/indra-console
+tty1::respawn:/usr/local/sbin/indra-vt
 ::ctrlaltdel:/sbin/reboot
 ::shutdown:/bin/umount -a -r
 ::restart:/sbin/init

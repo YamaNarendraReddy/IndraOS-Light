@@ -1,7 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-2.0-only
 # Copyright (C) 2026 Yama Narendra Reddy
-# Install ROS 2 Jazzy on KoraOS (run on the Pi as root, needs internet).
+# Install ROS 2 Jazzy on IndraOS-Light (run on the Pi as root, needs internet).
 # ROS 2 Jazzy targets Ubuntu 24.04 "noble", which matches this rootfs.
 set -eu
 

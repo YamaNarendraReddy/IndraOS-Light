@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # Copyright (C) 2026 Yama Narendra Reddy
 # Control the physical ACT/status LED on Raspberry Pi and compatible SBCs.
-# Usage: kora-led {heartbeat|solid|on|timer|mmc0|off}
+# Usage: indra-led {heartbeat|solid|on|timer|mmc0|off}
 PATH=/sbin:/bin:/usr/sbin:/usr/bin
 export PATH
 

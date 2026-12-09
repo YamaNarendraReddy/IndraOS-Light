@@ -6,7 +6,7 @@ work/
 *.tar.xz
 *.log
 *.tmp
-src/korad/korad
-src/korad/ui_asset.hpp
+src/indrad/indrad
+src/indrad/ui_asset.hpp
 *.o
 .DS_Store

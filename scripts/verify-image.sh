@@ -16,19 +16,19 @@ sfdisk -l "$IMG" | grep -q "0x${DISK_ID}" || { echo "FAIL: missing disk identifi
 echo
 echo "===== boot FAT root (offset 1 MiB) ====="
 mdir -i "$IMG@@1048576" ::/ || true
-mdir -i "$IMG@@1048576" -b ::/kora.conf >/dev/null || { echo "FAIL: missing ::/kora.conf"; exit 1; }
+mdir -i "$IMG@@1048576" -b ::/indra.conf >/dev/null || { echo "FAIL: missing ::/indra.conf"; exit 1; }
 for fw in bootcode.bin start.elf fixup.dat start_cd.elf fixup_cd.dat start4.elf fixup4.dat start4cd.elf fixup4cd.dat; do
     mdir -i "$IMG@@1048576" -b "::/$fw" >/dev/null || { echo "FAIL: missing ::/$fw"; exit 1; }
 done
 echo
 echo "===== UEFI + U-Boot boot entries ====="
 mdir -i "$IMG@@1048576" ::/EFI/BOOT ::/loader/entries ::/extlinux || true
-mdir -i "$IMG@@1048576" -b ::/loader/entries/kora.conf >/dev/null || { echo "FAIL: missing ::/loader/entries/kora.conf"; exit 1; }
+mdir -i "$IMG@@1048576" -b ::/loader/entries/indra.conf >/dev/null || { echo "FAIL: missing ::/loader/entries/indra.conf"; exit 1; }
 echo
 echo "===== root ext4 top level ====="
 debugfs -R "ls -l /" /work/out/root.ext4 2>/dev/null | head -40 || true
 echo
-echo "===== fstab / hostname / korad / modules in image ====="
+echo "===== fstab / hostname / Indrad / modules in image ====="
 debugfs -R "cat /etc/fstab" /work/out/root.ext4 2>/dev/null || true
 debugfs -R "cat /etc/hostname" /work/out/root.ext4 2>/dev/null || true
 debugfs -R "ls -l /usr/local/sbin" /work/out/root.ext4 2>/dev/null || true

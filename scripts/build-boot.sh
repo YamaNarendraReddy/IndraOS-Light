@@ -68,33 +68,33 @@ alias_dtb bcm2837-rpi-cm3-io3.dtb  bcm2710-rpi-cm3.dtb
 alias_dtb bcm2711-rpi-cm4-io.dtb   bcm2711-rpi-cm4.dtb
 alias_dtb bcm2710-rpi-3-b.dtb      bcm2837-rpi-3-b.dtb
 
-# Raspberry Pi configs (always sync config.txt; preserve user's edited kora.conf if present).
+# Raspberry Pi configs (always sync config.txt; preserve user's edited indra.conf if present).
 cp "$PROJECT/config/boot/config.txt" "$BOOTDIR/config.txt"
-[ -f "$BOOTDIR/kora.conf" ]  || cp "$PROJECT/config/boot/kora.conf"  "$BOOTDIR/kora.conf"
+[ -f "$BOOTDIR/indra.conf" ]  || cp "$PROJECT/config/boot/indra.conf"  "$BOOTDIR/indra.conf"
 sed "s/PARTUUID=[^ ]*/PARTUUID=$ROOT_PARTUUID/" \
     "$PROJECT/config/boot/cmdline.txt" > "$BOOTDIR/cmdline.txt"
 
 # UEFI systemd-boot configuration (acpi/dt provided by UEFI firmware).
 cat > "$BOOTDIR/loader/loader.conf" <<'EOF'
-default kora.conf
+default indra.conf
 timeout 1
 console-mode keep
 EOF
 
-cat > "$BOOTDIR/loader/entries/kora.conf" <<EOF
-title   KoraOS (aarch64)
+cat > "$BOOTDIR/loader/entries/indra.conf" <<EOF
+title   IndraOS-Light (aarch64)
 linux   /kernel8.img
 options root=PARTUUID=${ROOT_PARTUUID} rootfstype=ext4 rootwait rw fsck.repair=yes
 EOF
 
 # U-Boot extlinux configuration (resolves /dtbs/${fdtfile} automatically).
 cat > "$BOOTDIR/extlinux/extlinux.conf" <<EOF
-DEFAULT kora
+DEFAULT indra
 TIMEOUT 10
-MENU TITLE KoraOS (aarch64)
+MENU TITLE IndraOS-Light (aarch64)
 
-LABEL kora
-    MENU LABEL KoraOS (aarch64)
+LABEL indra
+    MENU LABEL IndraOS-Light (aarch64)
     KERNEL /kernel8.img
     FDTDIR /dtbs
     APPEND root=PARTUUID=${ROOT_PARTUUID} rootfstype=ext4 rootwait rw fsck.repair=yes

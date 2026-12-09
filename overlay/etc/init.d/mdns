@@ -1,11 +1,11 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-2.0-only
 # Copyright (C) 2026 Yama Narendra Reddy
-# Start D-Bus system bus and Avahi mDNS daemon (<hostname>.local, default kora.local).
+# Start D-Bus system bus and Avahi mDNS daemon (<hostname>.local, default indra.local).
 PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
 export PATH
 
-[ -f /etc/kora.conf ] && . /etc/kora.conf
+[ -f /etc/indra.conf ] && . /etc/indra.conf
 : "${SSH_ENABLED:=1}"
 : "${SSH_PORT:=22}"
 : "${WEB_ENABLED:=1}"
@@ -28,11 +28,11 @@ mkdir -p /run/avahi-daemon /etc/avahi/services
 chown avahi:avahi /run/avahi-daemon 2>/dev/null || true
 
 if [ "$WEB_ENABLED" = "1" ]; then
-    cat > /etc/avahi/services/korad.service <<EOF
+    cat > /etc/avahi/services/indrad.service <<EOF
 <?xml version="1.0" standalone='no'?>
 <!DOCTYPE service-group SYSTEM "avahi-service.dtd">
 <service-group>
-  <name replace-wildcards="yes">KoraOS Desktop (%h)</name>
+  <name replace-wildcards="yes">Indrad Desktop (%h)</name>
   <service>
     <type>_http._tcp</type>
     <port>${WEB_PORT}</port>
@@ -40,7 +40,7 @@ if [ "$WEB_ENABLED" = "1" ]; then
 </service-group>
 EOF
 else
-    rm -f /etc/avahi/services/korad.service
+    rm -f /etc/avahi/services/indrad.service
 fi
 
 if [ "$SSH_ENABLED" = "1" ]; then

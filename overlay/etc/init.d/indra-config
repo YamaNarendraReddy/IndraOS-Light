@@ -1,19 +1,19 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-2.0-only
 # Copyright (C) 2026 Yama Narendra Reddy
-# Apply user settings from the FAT boot partition (/boot/kora.conf).
+# Apply user settings from the FAT boot partition (/boot/indra.conf).
 # Runs on EVERY boot, so editing the file on a PC and rebooting applies changes.
 # Parsing is value-based (no `eval`), so spaces/quotes in keys and passwords are safe:
 #   SSH_AUTHORIZED_KEY=ssh-ed25519 AAAAC3Nza... user@host
 PATH=/sbin:/bin:/usr/sbin:/usr/bin
 export PATH
 
-SRC=/boot/kora.conf
-DEF=/etc/kora.conf.default
-RUNTIME=/etc/kora.conf
+SRC=/boot/indra.conf
+DEF=/etc/indra.conf.default
+RUNTIME=/etc/indra.conf
 
 # --- defaults ---
-HOSTNAME=kora
+HOSTNAME=indra
 ROOT_PASSWORD=
 WIRED_MODE=dhcp
 WIRED_IP=
@@ -31,14 +31,14 @@ SSH_PORT=22
 SSH_AUTHORIZED_KEY=
 WEB_ENABLED=1
 WEB_PORT=80
-WEB_PIN=kora
+WEB_PIN=indra
 EXTRA_PACKAGES=
 
 # Parse KEY=VALUE lines into the variables above. Unknown keys are ignored.
 parse_conf() {
     file=$1
     [ -f "$file" ] || return 0
-    tr -d '\r' < "$file" > /tmp/kora.parse
+    tr -d '\r' < "$file" > /tmp/indra.parse
     while IFS='=' read -r key val; do
         # trim spaces around the key
         key=$(printf '%s' "$key" | tr -d ' \t')
@@ -74,8 +74,8 @@ parse_conf() {
             WEB_PIN)             WEB_PIN=$val ;;
             EXTRA_PACKAGES)      EXTRA_PACKAGES=$val ;;
         esac
-    done < /tmp/kora.parse
-    rm -f /tmp/kora.parse
+    done < /tmp/indra.parse
+    rm -f /tmp/indra.parse
 }
 
 # Defaults from the image, then the host-edited boot config overrides them.
@@ -84,14 +84,14 @@ parse_conf "$SRC"
 
 # Hostname: validate and apply.
 HOSTNAME=$(printf '%s' "$HOSTNAME" | tr -cd 'A-Za-z0-9.-' | cut -c1-63)
-[ -n "$HOSTNAME" ] || HOSTNAME=kora
+[ -n "$HOSTNAME" ] || HOSTNAME=indra
 printf '%s\n' "$HOSTNAME" > /etc/hostname
 hostname "$HOSTNAME" 2>/dev/null || true
 if [ -f /etc/hosts ]; then
-    grep -v '^127\.0\.1\.1[[:space:]]' /etc/hosts > /tmp/kora.hosts 2>/dev/null || true
-    printf '127.0.1.1\t%s\n' "$HOSTNAME" >> /tmp/kora.hosts
-    cat /tmp/kora.hosts > /etc/hosts
-    rm -f /tmp/kora.hosts
+    grep -v '^127\.0\.1\.1[[:space:]]' /etc/hosts > /tmp/indra.hosts 2>/dev/null || true
+    printf '127.0.1.1\t%s\n' "$HOSTNAME" >> /tmp/indra.hosts
+    cat /tmp/indra.hosts > /etc/hosts
+    rm -f /tmp/indra.hosts
 else
     printf '127.0.0.1\tlocalhost\n127.0.1.1\t%s\n' "$HOSTNAME" > /etc/hosts
 fi
@@ -99,16 +99,16 @@ fi
 # Root password (only changed when the value differs; stored as a hash marker).
 if [ -n "$ROOT_PASSWORD" ]; then
     H=$(printf '%s' "$ROOT_PASSWORD" | sha256sum | cut -d' ' -f1)
-    if [ "$(cat /etc/kora.rootpass 2>/dev/null)" != "$H" ]; then
+    if [ "$(cat /etc/indra.rootpass 2>/dev/null)" != "$H" ]; then
         printf 'root:%s\n' "$ROOT_PASSWORD" | chpasswd
-        printf '%s\n' "$H" > /etc/kora.rootpass
-        chmod 600 /etc/kora.rootpass
+        printf '%s\n' "$H" > /etc/indra.rootpass
+        chmod 600 /etc/indra.rootpass
     fi
 fi
 
-# Web UI unlock PIN/password (written every boot so /boot/kora.conf stays declarative).
-printf '%s\n' "$WEB_PIN" > /etc/kora.web.pin
-chmod 600 /etc/kora.web.pin
+# Web UI unlock PIN/password (written every boot so /boot/indra.conf stays declarative).
+printf '%s\n' "$WEB_PIN" > /etc/indra.web.pin
+chmod 600 /etc/indra.web.pin
 
 # Single-quote a value so the runtime file can be safely sourced later.
 q() {

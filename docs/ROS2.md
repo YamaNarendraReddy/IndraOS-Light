@@ -1,20 +1,20 @@
-# ROS 2 Jazzy on KoraOS
+# ROS 2 Jazzy on IndraOS-Light
 
-KoraOS ships **without** ROS 2 to keep the base image lean. The rootfs is
+IndraOS-Light ships **without** ROS 2 to keep the base image lean. The rootfs is
 Ubuntu 24.04 (noble) arm64, which is exactly the platform ROS 2 Jazzy targets,
 so the official binary packages install normally.
 
 ## Option A — on the board (recommended)
 
 ```bash
-ssh root@kora.local
-kora-install-ros2
+ssh root@indra.local
+indra-install-ros2
 # then
 source /opt/ros/jazzy/setup.bash
 ros2 --help
 ```
 
-`kora-install-ros2` adds the ROS apt repository and installs
+`indra-install-ros2` adds the ROS apt repository and installs
 `ros-jazzy-ros-base` (core stack only, no GUI).
 
 ## Option B — via boot config
@@ -35,7 +35,7 @@ ros2 --help
    ```
 
 3. Reboot. The install runs in the background and logs to
-   `/var/log/kora-extra.log`; it is marked done in `/etc/kora.extra.done`.
+   `/var/log/indra-extra.log`; it is marked done in `/etc/indra.extra.done`.
 
 ## 1 GB RAM guidance
 

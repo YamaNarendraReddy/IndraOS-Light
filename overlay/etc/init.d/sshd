@@ -1,11 +1,11 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-2.0-only
 # Copyright (C) 2026 Yama Narendra Reddy
-# Start dropbear (lightweight SSH) with keys and options from /etc/kora.conf.
+# Start dropbear (lightweight SSH) with keys and options from /etc/indra.conf.
 PATH=/sbin:/bin:/usr/sbin:/usr/bin
 export PATH
 
-[ -f /etc/kora.conf ] && . /etc/kora.conf
+[ -f /etc/indra.conf ] && . /etc/indra.conf
 : "${SSH_ENABLED:=1}"
 : "${SSH_PORT:=22}"
 case "$SSH_PORT" in ''|*[!0-9]*) SSH_PORT=22 ;; esac
@@ -23,7 +23,7 @@ chmod 700 /root/.ssh /etc/dropbear
     dropbearkey -t rsa -s 2048 -f /etc/dropbear/dropbear_rsa_host_key >/dev/null 2>&1
 
 # Authorized keys can come from the config or a dedicated file on the boot partition.
-TMPKEYS=/tmp/kora.keys
+TMPKEYS=/tmp/indra.keys
 : > "$TMPKEYS"
 if [ -f /boot/authorized_keys ]; then
     tr -d '\r' < /boot/authorized_keys >> "$TMPKEYS"
@@ -35,7 +35,7 @@ if [ -s "$TMPKEYS" ]; then
     sort -u "$TMPKEYS" > /root/.ssh/authorized_keys
     chmod 700 /root/.ssh
     chmod 600 /root/.ssh/authorized_keys
-elif [ -f /boot/kora.conf ]; then
+elif [ -f /boot/indra.conf ]; then
     # Declarative config: removing the key on the boot partition revokes it.
     rm -f /root/.ssh/authorized_keys
 fi
@@ -51,4 +51,4 @@ sleep 1
     /usr/sbin/dropbear -p "$SSH_PORT" 2>/dev/null
 
 # Remember the port for reference.
-echo "$SSH_PORT" > /var/run/kora.sshport
+echo "$SSH_PORT" > /var/run/indra.sshport

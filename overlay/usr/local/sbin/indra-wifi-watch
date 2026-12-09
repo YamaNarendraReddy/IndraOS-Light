@@ -6,7 +6,7 @@ PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
 export PATH
 
 WLAN="${1:-wlan0}"
-[ -f /etc/kora.conf ] && . /etc/kora.conf
+[ -f /etc/indra.conf ] && . /etc/indra.conf
 : "${WIFI_MODE:=dhcp}"
 
 iw dev "$WLAN" set power_save off >/dev/null 2>&1 || true
@@ -30,7 +30,7 @@ while :; do
     else
         fails=$((fails + 1))
         if [ "$fails" -ge 2 ]; then
-            busybox logger -t kora-wifi "link down on $WLAN; reconnecting" 2>/dev/null || true
+            busybox logger -t indra-wifi "link down on $WLAN; reconnecting" 2>/dev/null || true
             ip link set "$WLAN" up 2>/dev/null || true
             iw dev "$WLAN" set power_save off >/dev/null 2>&1 || true
             if pidof wpa_supplicant >/dev/null 2>&1; then

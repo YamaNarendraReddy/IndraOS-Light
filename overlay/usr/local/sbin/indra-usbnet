@@ -20,7 +20,7 @@ case "$iface" in
                 */usb*) ;;
                 *) exit 0 ;;
             esac
-            [ -f /etc/kora.conf ] && . /etc/kora.conf
+            [ -f /etc/indra.conf ] && . /etc/indra.conf
             [ "${WIRED_MODE:-dhcp}" = "static" ] && exit 0
         fi
         ;;
@@ -39,12 +39,12 @@ case "$act" in
             else
                 dhcpcd -q -b "$iface" >/dev/null 2>&1 || true
             fi
-            echo "$(date '+%F %T' 2>/dev/null || true) [hotplug] add $iface -> dhcpcd" >> /var/log/kora-hotplug.log
+            echo "$(date '+%F %T' 2>/dev/null || true) [hotplug] add $iface -> dhcpcd" >> /var/log/indra-hotplug.log
         ) &
         ;;
     remove)
         dhcpcd -x "$iface" >/dev/null 2>&1 || true
-        echo "$(date '+%F %T' 2>/dev/null || true) [hotplug] remove $iface" >> /var/log/kora-hotplug.log
+        echo "$(date '+%F %T' 2>/dev/null || true) [hotplug] remove $iface" >> /var/log/indra-hotplug.log
         ;;
 esac
 exit 0

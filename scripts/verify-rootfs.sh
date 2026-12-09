@@ -42,15 +42,15 @@ check_file usr/bin/passwd
 check_file etc/pam.d/chpasswd
 check_file usr/lib/aarch64-linux-gnu/security/pam_unix.so
 
-echo "===== KoraOS overlay & binaries ====="
-for f in etc/inittab etc/fstab etc/motd etc/mdev.conf etc/kora.conf.default \
-         etc/init.d/rcS etc/init.d/kora-config etc/init.d/network \
-         etc/init.d/sshd etc/init.d/time etc/init.d/mdns etc/init.d/korad \
-         etc/init.d/extras etc/profile.d/kora.sh usr/sbin/policy-rc.d \
-         usr/local/sbin/kora-console usr/local/sbin/kora-vt \
-         usr/local/sbin/kora-led usr/local/sbin/kora-usbnet \
-         usr/local/sbin/kora-wifi-watch \
-         usr/local/sbin/korad usr/local/bin/kora-install-ros2; do
+echo "===== IndraOS-Light overlay & binaries ====="
+for f in etc/inittab etc/fstab etc/motd etc/mdev.conf etc/indra.conf.default \
+         etc/init.d/rcS etc/init.d/indra-config etc/init.d/network \
+         etc/init.d/sshd etc/init.d/time etc/init.d/mdns etc/init.d/indrad \
+         etc/init.d/extras etc/profile.d/indra.sh usr/sbin/policy-rc.d \
+         usr/local/sbin/indra-console usr/local/sbin/indra-vt \
+         usr/local/sbin/indra-led usr/local/sbin/indra-usbnet \
+         usr/local/sbin/indra-wifi-watch \
+         usr/local/sbin/indrad usr/local/bin/indra-install-ros2; do
     check_file "$f"
 done
 
@@ -60,10 +60,10 @@ else
     printf '  FAIL %-46s missing LABEL=BOOT\n' "etc/fstab (/boot)"; fail=1
 fi
 
-if [ "$(cat "$R/etc/hostname" 2>/dev/null || true)" = "kora" ]; then
-    printf '  ok   %-46s kora\n' "etc/hostname"
+if [ "$(cat "$R/etc/hostname" 2>/dev/null || true)" = "indra" ]; then
+    printf '  ok   %-46s indra\n' "etc/hostname"
 else
-    printf '  FAIL %-46s expected kora\n' "etc/hostname"; fail=1
+    printf '  FAIL %-46s expected indra\n' "etc/hostname"; fail=1
 fi
 
 echo "===== kernel modules ====="
@@ -125,9 +125,9 @@ if [ -e "$R/bin/bash" ]; then
     file "$R/bin/bash" | sed 's/^/  /'
     file "$R/bin/bash" | grep -q 'aarch64' || { echo "  FAIL not aarch64"; fail=1; }
 fi
-if [ -e "$R/usr/local/sbin/korad" ]; then
-    file "$R/usr/local/sbin/korad" | sed 's/^/  /'
-    file "$R/usr/local/sbin/korad" | grep -q 'aarch64' || { echo "  FAIL korad not aarch64"; fail=1; }
+if [ -e "$R/usr/local/sbin/indrad" ]; then
+    file "$R/usr/local/sbin/indrad" | sed 's/^/  /'
+    file "$R/usr/local/sbin/indrad" | grep -q 'aarch64' || { echo "  FAIL Indrad not aarch64"; fail=1; }
 fi
 if [ -e "$R/bin/busybox" ]; then
     file "$R/bin/busybox" | grep -q 'statically linked' || {

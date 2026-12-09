@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-2.0-only
 # Copyright (C) 2026 Yama Narendra Reddy
-# One-shot build: kernel (+ dtbs & modules) -> korad -> rootfs -> hybrid boot -> disk image.
+# One-shot build: kernel (+ dtbs & modules) -> Indrad -> rootfs -> hybrid boot -> disk image.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$HERE/env.sh"
@@ -14,13 +14,13 @@ source "$HERE/env.sh"
 
 echo
 echo "=================================================================="
-echo " KoraOS build complete (universal aarch64)"
+echo " IndraOS-Light build complete (universal aarch64)"
 echo "   disk image : $OUT/$IMAGE_NAME"
-echo "   korad      : $OUT/korad"
+echo "   Indrad      : $OUT/indrad"
 echo "   rootfs     : $OUT/rootfs.tar.gz"
 echo "   boot dir   : $BOOTDIR"
 echo
 echo " Flash:  sudo dd if=$OUT/$IMAGE_NAME of=/dev/sdX bs=4M status=progress conv=fsync"
 echo " Or use Raspberry Pi Imager -> 'Use custom' with the .img"
-echo " Edit network/ssh/web settings: mount the FAT partition (LABEL=BOOT) and edit kora.conf"
+echo " Edit network/ssh/web settings: mount the FAT partition (LABEL=BOOT) and edit indra.conf"
 echo "=================================================================="

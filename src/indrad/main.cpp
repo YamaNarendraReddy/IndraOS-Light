@@ -22,7 +22,7 @@
 namespace {
 
 std::atomic<bool> g_running{true};
-std::string g_pin_file = "/etc/kora.web.pin";
+std::string g_pin_file = "/etc/indra.web.pin";
 std::mutex g_auth_mu;
 std::set<std::string> g_tokens;
 
@@ -32,8 +32,8 @@ void on_signal(int) {
 
 std::string load_pin() {
     std::string p;
-    if (!kora::read_file_str(g_pin_file, p, 256)) return "kora";
-    p = kora::trim(p);
+    if (!indra::read_file_str(g_pin_file, p, 256)) return "indra";
+    p = indra::trim(p);
     return p;
 }
 
@@ -78,10 +78,10 @@ std::string extract_cookie(const std::map<std::string, std::string>& hdrs, const
     std::istringstream iss(it->second);
     std::string part;
     while (std::getline(iss, part, ';')) {
-        part = kora::trim(part);
+        part = indra::trim(part);
         size_t eq = part.find('=');
-        if (eq != std::string::npos && kora::trim(part.substr(0, eq)) == name) {
-            return kora::trim(part.substr(eq + 1));
+        if (eq != std::string::npos && indra::trim(part.substr(0, eq)) == name) {
+            return indra::trim(part.substr(eq + 1));
         }
     }
     return {};
@@ -90,7 +90,7 @@ std::string extract_cookie(const std::map<std::string, std::string>& hdrs, const
 bool is_authenticated(const std::map<std::string, std::string>& hdrs) {
     std::string pin;
     if (!auth_enabled(pin)) return true;
-    std::string tok = extract_cookie(hdrs, "kora_sid");
+    std::string tok = extract_cookie(hdrs, "indra_sid");
     if (tok.empty()) return false;
     std::lock_guard<std::mutex> lk(g_auth_mu);
     return g_tokens.count(tok) > 0;
@@ -151,7 +151,7 @@ void proxy_ttyd(int client_fd, const std::string& method, const std::string& tar
 
     bool is_ws = false;
     for (const auto& kv : raw_hdrs) {
-        if (kora::to_lower(kv.first) == "upgrade" && kora::to_lower(kv.second).find("websocket") != std::string::npos) {
+        if (indra::to_lower(kv.first) == "upgrade" && indra::to_lower(kv.second).find("websocket") != std::string::npos) {
             is_ws = true;
             break;
         }
@@ -160,7 +160,7 @@ void proxy_ttyd(int client_fd, const std::string& method, const std::string& tar
     std::ostringstream req;
     req << method << " " << target << " HTTP/1.1\r\n";
     for (const auto& kv : raw_hdrs) {
-        std::string lk = kora::to_lower(kv.first);
+        std::string lk = indra::to_lower(kv.first);
         if (lk == "host") {
             req << "Host: 127.0.0.1:7681\r\n";
         } else if (lk == "connection" && !is_ws) {
@@ -229,7 +229,7 @@ void handle_client(int fd) {
     std::istringstream hss(hdr_block);
     std::string req_line;
     std::getline(hss, req_line);
-    req_line = kora::trim(req_line);
+    req_line = indra::trim(req_line);
     std::istringstream rss(req_line);
     std::string method, full_target, proto;
     rss >> method >> full_target >> proto;
@@ -242,12 +242,12 @@ void handle_client(int fd) {
     std::vector<std::pair<std::string, std::string>> raw_hdrs;
     std::string ln;
     while (std::getline(hss, ln)) {
-        ln = kora::trim(ln);
+        ln = indra::trim(ln);
         size_t col = ln.find(':');
         if (col != std::string::npos) {
-            std::string k = kora::trim(ln.substr(0, col));
-            std::string v = kora::trim(ln.substr(col + 1));
-            hdrs[kora::to_lower(k)] = v;
+            std::string k = indra::trim(ln.substr(0, col));
+            std::string v = indra::trim(ln.substr(col + 1));
+            hdrs[indra::to_lower(k)] = v;
             raw_hdrs.emplace_back(k, v);
         }
     }
@@ -274,7 +274,7 @@ void handle_client(int fd) {
         path = full_target.substr(0, qm);
         query = full_target.substr(qm + 1);
     }
-    auto qmap = kora::parse_query(query);
+    auto qmap = indra::parse_query(query);
 
     // Clear recv timeout before long-lived SSE or WebSocket proxy.
     struct timeval tv0{0, 0};
@@ -303,7 +303,7 @@ void handle_client(int fd) {
             close(fd);
             return;
         }
-        std::string got = kora::json_get_string(body, "pin");
+        std::string got = indra::json_get_string(body, "pin");
         if (!const_time_eq(got, expected)) {
             send_json(fd, 401, "{\"error\":\"Invalid PIN\"}");
             close(fd);
@@ -316,19 +316,19 @@ void handle_client(int fd) {
             g_tokens.insert(tok);
         }
         send_json(fd, 200, "{\"ok\":true}",
-                  "Set-Cookie: kora_sid=" + tok + "; Path=/; HttpOnly; SameSite=Lax\r\n");
+                  "Set-Cookie: indra_sid=" + tok + "; Path=/; HttpOnly; SameSite=Lax\r\n");
         close(fd);
         return;
     }
 
     if (path == "/api/auth/logout" && method == "POST") {
-        std::string tok = extract_cookie(hdrs, "kora_sid");
+        std::string tok = extract_cookie(hdrs, "indra_sid");
         if (!tok.empty()) {
             std::lock_guard<std::mutex> lk(g_auth_mu);
             g_tokens.erase(tok);
         }
         send_json(fd, 200, "{\"ok\":true}",
-                  "Set-Cookie: kora_sid=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax\r\n");
+                  "Set-Cookie: indra_sid=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax\r\n");
         close(fd);
         return;
     }
@@ -347,38 +347,38 @@ void handle_client(int fd) {
     }
 
     if (path == "/api/telemetry") {
-        send_json(fd, 200, kora::telemetry_json());
+        send_json(fd, 200, indra::telemetry_json());
     } else if (path == "/api/telemetry/stream") {
         const char* sse_hdr =
             "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\n"
             "Cache-Control: no-cache\r\nConnection: close\r\n\r\n";
         if (send_all(fd, sse_hdr, std::strlen(sse_hdr))) {
             while (g_running) {
-                std::string ev = "event: telemetry\ndata: " + kora::telemetry_json() + "\n\n";
+                std::string ev = "event: telemetry\ndata: " + indra::telemetry_json() + "\n\n";
                 if (!send_all(fd, ev.data(), ev.size())) break;
                 sleep(2);
             }
         }
     } else if (path == "/api/connectivity") {
-        send_json(fd, 200, kora::connectivity_json());
+        send_json(fd, 200, indra::connectivity_json());
     } else if (path == "/api/led" && method == "POST") {
-        std::string mode = kora::json_get_string(body, "mode");
-        if (kora::set_act_led(mode)) send_json(fd, 200, "{\"ok\":true}");
+        std::string mode = indra::json_get_string(body, "mode");
+        if (indra::set_act_led(mode)) send_json(fd, 200, "{\"ok\":true}");
         else send_json(fd, 400, "{\"error\":\"LED unavailable or invalid mode\"}");
     } else if (path == "/api/fs/list") {
-        send_json(fd, 200, kora::fs_list_json(qmap["path"]));
+        send_json(fd, 200, indra::fs_list_json(qmap["path"]));
     } else if (path == "/api/fs/read") {
-        std::string p = kora::normalize_fs_path(qmap["path"]);
+        std::string p = indra::normalize_fs_path(qmap["path"]);
         std::string data;
-        if (kora::read_file_str(p, data, 1024 * 1024)) {
+        if (indra::read_file_str(p, data, 1024 * 1024)) {
             send_response(fd, 200, "OK", "text/plain; charset=utf-8", data);
         } else {
             send_json(fd, 404, "{\"error\":\"Cannot read file\"}");
         }
     } else if (path == "/api/fs/download") {
-        std::string p = kora::normalize_fs_path(qmap["path"]);
+        std::string p = indra::normalize_fs_path(qmap["path"]);
         std::string data;
-        if (kora::read_file_str(p, data, 16 * 1024 * 1024)) {
+        if (indra::read_file_str(p, data, 16 * 1024 * 1024)) {
             std::string fname = std::filesystem::path(p).filename().string();
             send_response(fd, 200, "OK", "application/octet-stream", data,
                           "Content-Disposition: attachment; filename=\"" + fname + "\"\r\n");
@@ -386,23 +386,23 @@ void handle_client(int fd) {
             send_json(fd, 404, "{\"error\":\"Cannot read file\"}");
         }
     } else if (path == "/api/fs/upload" && method == "POST") {
-        std::string p = kora::normalize_fs_path(qmap["path"]);
-        if (kora::write_file_str(p, body)) send_json(fd, 200, "{\"ok\":true}");
+        std::string p = indra::normalize_fs_path(qmap["path"]);
+        if (indra::write_file_str(p, body)) send_json(fd, 200, "{\"ok\":true}");
         else send_json(fd, 500, "{\"error\":\"Write failed\"}");
     } else if (path == "/api/fs/mkdir" && method == "POST") {
-        std::string p = kora::normalize_fs_path(kora::json_get_string(body, "path"));
+        std::string p = indra::normalize_fs_path(indra::json_get_string(body, "path"));
         std::error_code ec;
         if (std::filesystem::create_directories(p, ec)) send_json(fd, 200, "{\"ok\":true}");
         else send_json(fd, 500, "{\"error\":\"mkdir failed\"}");
     } else if (path == "/api/fs/rename" && method == "POST") {
-        std::string oldp = kora::normalize_fs_path(kora::json_get_string(body, "old"));
-        std::string newp = kora::normalize_fs_path(kora::json_get_string(body, "path"));
+        std::string oldp = indra::normalize_fs_path(indra::json_get_string(body, "old"));
+        std::string newp = indra::normalize_fs_path(indra::json_get_string(body, "path"));
         std::error_code ec;
         std::filesystem::rename(oldp, newp, ec);
         if (!ec) send_json(fd, 200, "{\"ok\":true}");
         else send_json(fd, 500, "{\"error\":\"rename failed\"}");
     } else if (path == "/api/fs/delete" && method == "POST") {
-        std::string p = kora::normalize_fs_path(kora::json_get_string(body, "path"));
+        std::string p = indra::normalize_fs_path(indra::json_get_string(body, "path"));
         if (p == "/") {
             send_json(fd, 400, "{\"error\":\"Refusing to delete /\"}");
         } else {
@@ -412,43 +412,43 @@ void handle_client(int fd) {
             else send_json(fd, 500, "{\"error\":\"delete failed\"}");
         }
     } else if (path == "/api/gpio") {
-        send_json(fd, 200, kora::gpio_json());
+        send_json(fd, 200, indra::gpio_json());
     } else if (path == "/api/gpio/release_all" && method == "POST") {
-        kora::gpio_cleanup();
+        indra::gpio_cleanup();
         send_json(fd, 200, "{\"ok\":true}");
     } else if (path == "/api/gpio/set" && method == "POST") {
-        std::string chip = kora::json_get_string(body, "chip");
-        std::string mode = kora::json_get_string(body, "mode");
-        int line = kora::json_get_int(body, "line", -1);
-        int val = kora::json_get_int(body, "value", 0);
+        std::string chip = indra::json_get_string(body, "chip");
+        std::string mode = indra::json_get_string(body, "mode");
+        int line = indra::json_get_int(body, "line", -1);
+        int val = indra::json_get_int(body, "value", 0);
         std::string err;
-        if (kora::gpio_set_line(chip, line, mode, val, err)) {
+        if (indra::gpio_set_line(chip, line, mode, val, err)) {
             send_json(fd, 200, "{\"ok\":true}");
         } else {
-            send_json(fd, 400, "{\"error\":\"" + kora::json_escape(err) + "\"}");
+            send_json(fd, 400, "{\"error\":\"" + indra::json_escape(err) + "\"}");
         }
     } else if (path == "/api/audio") {
-        send_json(fd, 200, kora::audio_json());
+        send_json(fd, 200, indra::audio_json());
     } else if (path == "/api/audio/volume" && method == "POST") {
-        std::string cur = kora::audio_json();
-        std::string ctrl = kora::json_get_string(cur, "active_control");
+        std::string cur = indra::audio_json();
+        std::string ctrl = indra::json_get_string(cur, "active_control");
         if (ctrl.empty()) ctrl = "Master";
         int rc = 0;
         if (body.find("\"mute\"") != std::string::npos) {
-            int m = kora::json_get_int(body, "mute", 0);
-            kora::run_argv({"amixer", "sset", ctrl, m ? "mute" : "unmute"}, &rc);
+            int m = indra::json_get_int(body, "mute", 0);
+            indra::run_argv({"amixer", "sset", ctrl, m ? "mute" : "unmute"}, &rc);
         } else {
-            int vol = std::max(0, std::min(100, kora::json_get_int(body, "volume", 50)));
-            kora::run_argv({"amixer", "sset", ctrl, std::to_string(vol) + "%"}, &rc);
+            int vol = std::max(0, std::min(100, indra::json_get_int(body, "volume", 50)));
+            indra::run_argv({"amixer", "sset", ctrl, std::to_string(vol) + "%"}, &rc);
         }
         send_json(fd, rc == 0 ? 200 : 500, rc == 0 ? "{\"ok\":true}" : "{\"error\":\"amixer failed\"}");
     } else if (path == "/api/audio/output" && method == "POST") {
-        int rt = std::max(0, std::min(2, kora::json_get_int(body, "route", 0)));
+        int rt = std::max(0, std::min(2, indra::json_get_int(body, "route", 0)));
         int rc = 0;
-        kora::run_argv({"amixer", "cset", "numid=3", std::to_string(rt)}, &rc);
+        indra::run_argv({"amixer", "cset", "numid=3", std::to_string(rt)}, &rc);
         send_json(fd, rc == 0 ? 200 : 500, rc == 0 ? "{\"ok\":true}" : "{\"error\":\"route unavailable\"}");
     } else if (path == "/api/power" && method == "POST") {
-        std::string act = kora::json_get_string(body, "action");
+        std::string act = indra::json_get_string(body, "action");
         if (act != "reboot" && act != "poweroff") {
             send_json(fd, 400, "{\"error\":\"Invalid action\"}");
         } else {
@@ -513,6 +513,6 @@ int main(int argc, char** argv) {
     }
 
     close(srv);
-    kora::gpio_cleanup();
+    indra::gpio_cleanup();
     return 0;
 }

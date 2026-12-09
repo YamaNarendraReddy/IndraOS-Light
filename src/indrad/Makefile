@@ -6,13 +6,13 @@ CXX := aarch64-linux-gnu-g++
 endif
 CXXFLAGS ?= -std=c++17 -O2 -Wall -Wextra -pthread
 
-all: korad
+all: indrad
 
 ui_asset.hpp: ui.html
-	{ printf 'static const char UI_HTML[] = R"KORA_UI('; cat ui.html; printf ')KORA_UI";\n'; } > $@
+	{ printf 'static const char UI_HTML[] = R"INDRA_UI('; cat ui.html; printf ')INDRA_UI";\n'; } > $@
 
-korad: main.cpp http_util.hpp sys_api.hpp ui_asset.hpp
+indrad: main.cpp http_util.hpp sys_api.hpp ui_asset.hpp
 	$(CXX) $(CXXFLAGS) -o $@ main.cpp
 
 clean:
-	rm -f korad ui_asset.hpp
+	rm -f indrad ui_asset.hpp
