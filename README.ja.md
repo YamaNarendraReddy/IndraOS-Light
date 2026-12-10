@@ -10,8 +10,11 @@
 - **UEFI / SystemReady / 仮想マシン（EDK2 / QEMU AAVMF / U-Boot EFI）**: `/EFI/BOOT/BOOTAA64.EFI`（`systemd-boot`）経由
 - **U-Boot SBC（Rockchip / Allwinner / Amlogic / NXP i.MX 等）**: `/extlinux/extlinux.conf` ＋ `/dtbs/<vendor>/*.dtb` 経由
 
-![Raspberry Pi 3 Model B Rev 1.2 上で動作する IndraOS-Light Indrad Webデスクトップ（RAM 125 MB）](docs/images/indrad_web_desktop.jpg)
-*実機 Raspberry Pi 3 Model B Rev 1.2 でのライブ画面（Linux 6.18.67-indra・RAM 125 / 945 MB・`ttyd` ターミナルでの `hi.c` コンパイル・`libgpiod` GPIO ダッシュボード）。*
+> [!TIP]
+> **モニターもキーボードも不要です。** IndraOS-Light は完全ヘッドレスで起動します。電源とネットワークを接続し、**ノートPCやスマートフォン**のブラウザで **`http://indra.local`**（または Raspberry Pi の IP アドレス）を開くだけで、**Maya** デスクトップをそのまま操作できます。ボード側に HDMI ディスプレイ、USB キーボード、マウスを接続する必要はありません。
+
+![Raspberry Pi 3 Model B Rev 1.2 上で動作する Maya デスクトップ](docs/images/maya_desktop.jpg)
+*実機 Raspberry Pi 3 Model B Rev 1.2 上のライブ **Maya** デスクトップ（Linux 6.18.67-indra・RAM 121 / 945 MB）。ノートPCのブラウザから `http://indra.local` を開いて操作している画面で、`ttyd` ターミナルと `libgpiod` GPIO ダッシュボードを搭載。*
 
 必要最小限のソフトウェアのみを収録しています：
 
@@ -21,7 +24,7 @@
 | ブート構成 | ハイブリッド FAT32 boot/ESP：Piファームウェア + `BOOTAA64.EFI`（`systemd-boot`）+ U-Boot `extlinux.conf` + 全 `arm64` DTB |
 | Cライブラリ | **Ubuntu 24.04 (noble) arm64** 由来 glibc（ROS 2 Jazzy と同世代） |
 | Init / ユーザーランド | **BusyBox init** + `mdev -d` USBホットプラグ（`usb0` テザリング + `$MODALIAS`）+ bash + 動的アクティブシリアルコンソール（`indra-console`）+ ACT LED状態表示（`heartbeat` 点滅 → `solid ON` 点灯） |
-| Webデスクトップ | **Indrad**（`indrad`、ポート80で動作する C++17 HTTP/SSE/WebSocket デーモン）— GNOME風 Liquid Glassmorphism デスクトップ、2ペインファイルブラウザ、**`ttyd`** Webターミナル、安全指向の **`gpiod`** 40ピンGPIO制御、**`alsa-utils`** オーディオ制御 |
+| Webデスクトップ | **Maya** — **Indrad** デーモン（`indrad`、ポート80で動作する C++17 HTTP/SSE/WebSocket）が配信する Liquid Glassmorphism デスクトップ。**Aurora / Dawn / Lab** テーマ、2ペインファイルブラウザ、**`ttyd`** Webターミナル、安全指向の **`gpiod`** 40ピンGPIO制御、**`alsa-utils`** オーディオ制御 |
 | 名前解決・バス | **`dbus`** + **`avahi-daemon`** により **`indra.local`** を広告（`_http._tcp`, `_ssh._tcp`） |
 | SSH | **dropbear**（高速・省メモリ）+ モダン `scp`/`sftp` 向け `sftp-server` |
 | ネットワーク | **iproute2**, **dhcpcd**, **wpa_supplicant**（WPA2/WPA3・オープン接続対応）, Android USBテザリング（`usb0`） |
@@ -162,9 +165,9 @@ WIRED_DNS=1.1.1.1
 
 ---
 
-## 3. Webデスクトップ（Indrad）・mDNS（`indra.local`）・SSH
+## 3. Maya Webデスクトップ（Indrad）・mDNS（`indra.local`）・SSH
 
-- **Webデスクトップ:** ブラウザで **`http://indra.local`**（または `http://<ip>`）を開きます（既定アンロックPIN：`WEB_PIN=indra`）。トップバーテレメトリ、Quick Settings、Dashドック、埋め込み `ttyd` ターミナル、2ペインGNOME Files風ファイルマネージャ、ネットワーク/USB/Bluetooth表示、非破壊 `gpiod` 40ピンヘッダ制御、`alsa-utils` オーディオ制御を提供します。
+- **Maya Webデスクトップ:** ノートPCやスマートフォンのブラウザで **`http://indra.local`**（または `http://<ip>`）を開きます — ボード側にモニターやキーボードは不要です（既定アンロックPIN：`WEB_PIN=indra`）。トップバーテレメトリ、Quick Settings、Dashドック、埋め込み `ttyd` ターミナル、2ペインGNOME Files風ファイルマネージャ、ネットワーク/USB/Bluetooth表示、非破壊 `gpiod` 40ピンヘッダ制御、`alsa-utils` オーディオ制御を提供します。
 - **Android USBテザリング（`usb0`）：** スマートフォンをUSB接続してUSBテザリングを有効化すると、`mdev -d` + `indra-usbnet` が `dhcpcd` 経由で自動的に `usb0` を立ち上げ、`avahi-daemon` がUSB越しに `indra.local` を広告します。
 - **SSH（dropbear）：** Linux / macOS / Windows OpenSSH / PuTTY から `ssh root@indra.local`（または `ssh root@<ip>`）で接続できます。`openssh-sftp-server` を同梱しているためモダンな `scp`/`sftp` がそのまま動作します（旧式クライアントでは `scp -O` を使用）。
 
@@ -174,11 +177,13 @@ Wi-Fi越しの安定接続にはクライアント側でkeep-aliveを付与し�
 ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=3 root@indra.local
 ```
 
-| ファイルマネージャ (Indrad) | GPIOライブダッシュボード (`libgpiod`) |
+| Maya ファイルマネージャ | Maya GPIOライブダッシュボード (`libgpiod`) |
 |---|---|
-| ![IndraOS-Light ファイルマネージャ](docs/images/indrad_files_manager.jpg) | ![IndraOS-Light 40ピン GPIOライブダッシュボード](docs/images/indrad_gpio_dashboard.jpg) |
+| ![Maya ファイルマネージャ](docs/images/maya_files.jpg) | ![Maya 40ピン GPIOライブダッシュボード](docs/images/maya_gpio.jpg) |
 
-![Raspberry Pi 3BでのIndraOS-Light SSHログイン画面](SSH_login_success.png)
+| Maya ターミナル (`ttyd`) | SSHログイン (`root@indra.local`) |
+|---|---|
+| ![Maya ターミナル](docs/images/maya_terminal.jpg) | ![IndraOS-Light SSHログイン画面](docs/images/maya_ssh.jpg) |
 
 > セキュリティ注意：`indra.conf` テンプレートの初期値は `ROOT_PASSWORD=indra` および `WEB_PIN=indra` です。外部ネットワークへ接続する前に**必ず変更**してください。
 

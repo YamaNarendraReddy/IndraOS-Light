@@ -1,5 +1,8 @@
 # Hardware notes — Universal aarch64 Boards
 
+> [!TIP]
+> **Headless by design.** No HDMI monitor, USB keyboard, or mouse is needed. After first boot, open **`http://indra.local`** (or the board's IP address) from a **laptop or phone** and use the full **Maya** desktop in the browser.
+
 ## Supported boot paths
 
 | Target family | Boot mechanism | Notes |
@@ -13,7 +16,7 @@
 ## Power & ACT LED signaling (SBCs)
 
 * Use a **5 V / 2.5 A+** supply (5 V / 3 A+ for Pi 4, 5 V / 5 A USB-C PD for Pi 5). Under-voltage causes random USB/Wi-Fi/SD dropouts.
-* Brownouts look like “SSH disconnects under load”. Check `dmesg` or the Indrad Web Desktop power status pill (`get_throttled`) for under-voltage alerts.
+* Brownouts look like “SSH disconnects under load”. Check `dmesg` or the Maya Web Desktop power status pill (`get_throttled`) for under-voltage alerts.
 * **ACT LED signaling (`indra-led`):** blinks **`heartbeat`** during boot and first-boot package configuration, then switches to **solid ON** once networking, mDNS (`indra.local`), SSH, and Indrad are ready.
 
 ## Serial console (recommended for first boot)

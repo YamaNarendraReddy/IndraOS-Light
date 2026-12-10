@@ -11,8 +11,11 @@ A from-scratch, reproducible build of a **lean, headless 64-bit OS** for
 - **UEFI / SystemReady / VMs** (EDK2, QEMU AAVMF, U-Boot EFI) via `/EFI/BOOT/BOOTAA64.EFI` (`systemd-boot`)
 - **U-Boot SBCs** (Rockchip, Allwinner, Amlogic, NXP i.MX, etc.) via `/extlinux/extlinux.conf` + `/dtbs/<vendor>/*.dtb`
 
-![IndraOS-Light Indrad Web Desktop running live on Raspberry Pi 3 Model B Rev 1.2 (125 MB RAM)](docs/images/indrad_web_desktop.jpg)
-*Live **Indrad** Web Desktop on a Raspberry Pi 3 Model B Rev 1.2 (Linux 6.18.67-indra, 125 / 945 MB RAM, `ttyd` terminal compiling `hi.c`, and `libgpiod` GPIO dashboard).*
+> [!TIP]
+> **No monitor or keyboard required.** IndraOS-Light boots fully headless: connect power and network, then open **`http://indra.local`** (or the Pi's IP address) from your **laptop or phone** and use the complete **Maya** desktop in your browser. No HDMI display, USB keyboard, or mouse is needed on the board.
+
+![Maya desktop on IndraOS-Light running on a Raspberry Pi 3 Model B Rev 1.2](docs/images/maya_desktop.jpg)
+*Live **Maya** desktop (served by the **Indrad** daemon) on a Raspberry Pi 3 Model B Rev 1.2 (Linux 6.18.67-indra, 121 / 945 MB RAM) — opened from a laptop browser at `http://indra.local`, with the `ttyd` terminal and `libgpiod` GPIO dashboard.*
 
 Only essential software ships in the image:
 
@@ -22,7 +25,7 @@ Only essential software ships in the image:
 | Boot             | Hybrid FAT32 boot/ESP: Pi firmware + `BOOTAA64.EFI` (`systemd-boot`) + U-Boot `extlinux.conf` + all `arm64` DTBs |
 | C library        | glibc from **Ubuntu 24.04 (noble) arm64** — same generation as ROS 2 Jazzy |
 | Init/userland    | **BusyBox init** + `mdev -d` USB hotplug (`usb0` tethering + `$MODALIAS`) + bash + dynamic active serial console (`indra-console`) + ACT LED signaling (`heartbeat` → `solid ON`) |
-| Web Desktop      | **Indrad** (`indrad`, C++17 HTTP/SSE/WebSocket daemon on port 80) — GNOME-inspired Liquid Glassmorphism desktop, GNOME Files-style browser, **`ttyd`** web terminal, safe **`gpiod`** 40-pin GPIO control, **`alsa-utils`** audio controls |
+| Web Desktop      | **Maya** — the Liquid Glassmorphism desktop served by **Indrad** (`indrad`, C++17 HTTP/SSE/WebSocket daemon on port 80): Aurora/Dawn/Lab themes, GNOME Files-style browser, **`ttyd`** web terminal, safe **`gpiod`** 40-pin GPIO control, **`alsa-utils`** audio controls |
 | Discovery & Bus  | **`dbus`** + **`avahi-daemon`** advertising **`indra.local`** (`_http._tcp`, `_ssh._tcp`) |
 | SSH              | **dropbear** (fast, tiny) + `sftp-server` for modern `scp`/`sftp` |
 | Networking       | **iproute2**, **dhcpcd**, **wpa_supplicant** (WPA2/WPA3 + open), Android USB tethering (`usb0`) |
@@ -179,13 +182,15 @@ is mounted read-only at `/boot` on the board, so edit it from the host.)
 
 ---
 
-## 3. Web Desktop (Indrad), mDNS (`indra.local`), and SSH
+## 3. Maya Web Desktop (served by Indrad), mDNS (`indra.local`), and SSH
 
-* **Web Desktop:** Open **`http://indra.local`** (or `http://<ip>`) in a browser
-  (default unlock PIN `WEB_PIN=indra`). GNOME-style Liquid Glassmorphism desktop with
-  top bar telemetry & Quick Settings, Dash dock, embedded `ttyd` terminal, two-pane
-  GNOME Files-style file manager, network/USB/Bluetooth view, non-destructive
-  `gpiod` 40-pin header control, and `alsa-utils` audio controls.
+* **Maya Web Desktop:** Open **`http://indra.local`** (or `http://<ip>`) in a browser
+  on your laptop or phone — no monitor or keyboard is attached to the board
+  (default unlock PIN `WEB_PIN=indra`). Maya wraps the hardware in a calm,
+  GNOME-inspired Liquid Glassmorphism desktop with **Aurora**, **Dawn**, and **Lab**
+  themes, top bar telemetry & Quick Settings, Dash dock, embedded `ttyd` terminal,
+  two-pane file manager, network/USB/Bluetooth view, non-destructive `gpiod` 40-pin
+  header control, and `alsa-utils` audio controls.
 * **Android USB Tethering (`usb0`):** Plug in a phone via USB and enable USB
   Tethering; `mdev -d` + `indra-usbnet` brings up `usb0` via `dhcpcd` automatically
   and `avahi-daemon` advertises `indra.local` over USB.
@@ -199,11 +204,13 @@ For reliability over Wi-Fi, add keep-alives on the client (on Android **Termux**
 ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=3 root@indra.local
 ```
 
-| Files Manager (Indrad) | GPIO Live Dashboard (`libgpiod`) |
+| Maya Files Manager | Maya GPIO Live Dashboard (`libgpiod`) |
 |---|---|
-| ![IndraOS-Light Files Manager](docs/images/indrad_files_manager.jpg) | ![IndraOS-Light 40-pin GPIO Live Dashboard](docs/images/indrad_gpio_dashboard.jpg) |
+| ![Maya Files Manager](docs/images/maya_files.jpg) | ![Maya 40-pin GPIO Live Dashboard](docs/images/maya_gpio.jpg) |
 
-![IndraOS-Light SSH login on Raspberry Pi 3B](SSH_login_success.png)
+| Maya Terminal (`ttyd`) | SSH login (`root@indra.local`) |
+|---|---|
+| ![Maya Terminal](docs/images/maya_terminal.jpg) | ![IndraOS-Light SSH login](docs/images/maya_ssh.jpg) |
 
 > Security: the default `indra.conf` ships with `ROOT_PASSWORD=indra` and
 > `WEB_PIN=indra`. **Change them** before exposing the board.
