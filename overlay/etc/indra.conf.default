@@ -37,7 +37,7 @@ SSH_PORT=22
 # You can also drop a full authorized_keys file on the boot partition.
 SSH_AUTHORIZED_KEY=
 
-# ---- Web Desktop (Indrad + ttyd) ----
+# ---- Maya Web Desktop (Indrad + ttyd) ----
 # WEB_ENABLED = 1 | 0    WEB_PORT = 80 (default)
 WEB_ENABLED=1
 WEB_PORT=80

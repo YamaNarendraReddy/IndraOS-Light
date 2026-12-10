@@ -32,7 +32,7 @@ if [ "$WEB_ENABLED" = "1" ]; then
 <?xml version="1.0" standalone='no'?>
 <!DOCTYPE service-group SYSTEM "avahi-service.dtd">
 <service-group>
-  <name replace-wildcards="yes">Indrad Desktop (%h)</name>
+  <name replace-wildcards="yes">Maya on IndraOS-Light (%h)</name>
   <service>
     <type>_http._tcp</type>
     <port>${WEB_PORT}</port>

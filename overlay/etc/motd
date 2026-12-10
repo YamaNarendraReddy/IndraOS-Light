@@ -8,7 +8,7 @@
   IndraOS-Light -- Minimal headless Linux for aarch64 boards
 
   Config file : /boot/indra.conf  (edit on your PC, then reboot)
-  Web Desktop : http://indra.local  (or http://<ip>)
+  Maya Desktop: http://indra.local  (or http://<ip>)
   SSH         : dropbear, port 22  (ssh root@indra.local)
   Console     : active serial UART (115200 8N1)
 
